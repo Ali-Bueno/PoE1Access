@@ -500,7 +500,9 @@ internal sealed partial class Navigator
                     var mid = new Vector2(grp.Average(x => x.G.X), grp.Average(x => x.G.Y));
                     string dir = EnemyDirections ? ", " + ((mid - p).Length() < 2.5f ? T("here", "aquí") : DirName(ScreenDir(p, mid))) : "";
                     int n = grp.Count();
-                    parts.Add(grp.Key.Name + (n > 1 ? ", " + n : "") + rar + dir);
+                    // What makes a magic, rare or boss enemy different, as under its life bar.
+                    string mods = grp.Key.Rarity != MonsterRarity.White ? MonsterMods(grp.First().E) : "";
+                    parts.Add(grp.Key.Name + (n > 1 ? ", " + n : "") + rar + dir + (mods.Length > 0 ? ": " + mods : ""));
                     if (parts.Count >= 4) break;
                 }
                 bool strong = fresh.Any(x => x.Rarity == MonsterRarity.Rare || x.Rarity == MonsterRarity.Unique);
@@ -1828,6 +1830,28 @@ internal sealed partial class Navigator
         catch { return T("Unknown", "Desconocido"); }
     }
 
+    /// <summary>The game's names for its modifiers ("Hasted", "Extra Fire Damage"), by id, set once
+    /// from its Mods table (PoE1AccessCore); empty names are the hidden ones.</summary>
+    public static Dictionary<string, string> MonsterModNames;
+    private static readonly HashSet<string> _modsLogged = new HashSet<string>();
+
+    /// <summary>A magic, rare or boss enemy's modifiers as the game shows them under its life bar
+    /// ("Hasted, Extra Fire Damage"), or "".</summary>
+    private static string MonsterMods(Entity e)
+    {
+        if (MonsterModNames == null || e == null) return "";
+        var ids = Try(() => e.GetComponent<ObjectMagicProperties>()?.Mods, null);
+        if (ids == null || ids.Count == 0) return "";
+        var names = new List<string>();
+        foreach (string id in ids)
+            if (id != null && MonsterModNames.TryGetValue(id, out string n) && n.Length > 0 && !names.Contains(n)) names.Add(n);
+        // The first monster with each set of modifiers is logged, ids and names, to check them.
+        string key = string.Join(",", ids);
+        if (_modsLogged.Count < 60 && _modsLogged.Add(key))
+            PluginLog.Write("Monster mods: " + Try(() => e.RenderName, "?") + " | " + key + " -> " + string.Join(", ", names));
+        return string.Join(", ", names);
+    }
+
     private static string Describe(Entity e, Func<Entity, string> itemName)
     {
         string name = NameOf(e, itemName);
@@ -1852,7 +1876,8 @@ internal sealed partial class Navigator
                     MonsterRarity.Unique => T($"boss {name}", $"jefe {name}"),
                     _ => name,
                 };
-                return rar;
+                string mm = e.Rarity != MonsterRarity.White ? MonsterMods(e) : "";
+                return mm.Length > 0 ? rar + ": " + mm : rar;
             }
             if (e.Type == EntityType.Npc && (e.GetComponent<NPC>()?.HasIconOverhead ?? false))
                 return T($"{name}, has a quest", $"{name}, con misión");

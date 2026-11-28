@@ -472,6 +472,13 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             Guard("tutorials", () => PollAutoTutorial(now, uiBusy));
             Guard("quest route", () => PollQuestRoute(now, uiBusy));
             Guard("build", PollBuild);
+            // The game's names for monster modifiers, once (Navigation.MonsterMods).
+            if (Navigator.MonsterModNames == null && now - _modNamesTriedMs > 30000)
+            {
+                _modNamesTriedMs = now;
+                var names = Try(() => GameController.Files.Mods.records.ToDictionary(kv => kv.Key, kv => CleanText(kv.Value?.UserFriendlyName ?? "")), null);
+                if (names != null && names.Count > 0) { Navigator.MonsterModNames = names; PluginLog.Write("Modifier names: " + names.Count); }
+            }
             if (!uiBusy && !MenuOpen) Guard("hideout", () => PollHideout(now));
             Guard("world map", () => PollWorldMap(now));
             Guard("control hints", () => PollControlHints(now));
@@ -527,6 +534,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
     private long _lastFocusEventMs = -100000;
     private long _lastHoverTextMs = -100000;
     private bool _lastUiBusy;
+    private long _modNamesTriedMs = -100000;
 
     private void HandleNavigationInput(long now, bool uiBusy)
     {

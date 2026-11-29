@@ -246,39 +246,54 @@ public partial class PoE1AccessCore
 // to StatWords. "Your hits can't be Evaded\nNever deal Critical Strikes" for resolute_technique.
 public partial class PoE1AccessCore
 {
-    private long _passiveTextList, _passiveTextCount;
+    // A stat description file's list of entries by stat number, found once per file (the same
+    // layout in every .csd file the game has loaded: passive, skill and each skill's own).
+    private readonly Dictionary<string, (long List, long Count)> _statTextFiles = new Dictionary<string, (long, long)>(StringComparer.OrdinalIgnoreCase);
     private long _passiveTextTriedMs = -60000;
 
     private List<string> PassiveStatText(ExileCore.PoEMemory.FilesInMemory.StatsDat.StatRecord stat, int value)
     {
         var lines = new List<string>();
         if (stat == null || value == 0) return lines;
+        var file = StatTextFile("StatDescriptions/passive_skill_stat_descriptions.csd", true);
+        if (file.List == 0) return lines;
+        return StatTextIn(file, stat, value);
+    }
+
+    /// <summary>The entry list of the loaded description file whose name ends with `suffix`.</summary>
+    private (long List, long Count) StatTextFile(string suffix, bool logIt)
+    {
+        if (_statTextFiles.TryGetValue(suffix, out var known) && known.List != 0) return known;
+        long now = Environment.TickCount64;
+        if (_statTextFiles.ContainsKey(suffix) && now - _passiveTextTriedMs < 30000) return (0, 0);
+        _passiveTextTriedMs = now;
         var mem = Mem;
-        if (_passiveTextList == 0)
+        try
         {
-            long now = Environment.TickCount64;
-            if (now - _passiveTextTriedMs < 30000) return lines;
-            _passiveTextTriedMs = now;
-            try
-            {
-                var all = GameController.Files.AllFiles;
-                string key = all.Keys.FirstOrDefault(k => k.EndsWith("StatDescriptions/passive_skill_stat_descriptions.csd", StringComparison.OrdinalIgnoreCase));
-                if (key == null) return lines;
-                long holder = mem.Read<long>(all[key].Ptr + 0x28);
-                long begin = mem.Read<long>(holder + 0x88), end = mem.Read<long>(holder + 0x90);
-                if (begin < 0x10000 || end <= begin || (end - begin) % 8 != 0 || end - begin > 8_000_000) return lines;
-                _passiveTextList = begin;
-                _passiveTextCount = (end - begin) / 8;
-                PluginLog.Write("Passive stat texts: " + _passiveTextCount);
-            }
-            catch { return lines; }
+            var all = GameController.Files.AllFiles;
+            string key = all.Keys.FirstOrDefault(k => k.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+            if (key == null) { _statTextFiles[suffix] = (0, 0); return (0, 0); }
+            long holder = mem.Read<long>(all[key].Ptr + 0x28);
+            long begin = mem.Read<long>(holder + 0x88), end = mem.Read<long>(holder + 0x90);
+            if (begin < 0x10000 || end <= begin || (end - begin) % 8 != 0 || end - begin > 8_000_000) { _statTextFiles[suffix] = (0, 0); return (0, 0); }
+            var f = (begin, (end - begin) / 8);
+            _statTextFiles[suffix] = f;
+            if (logIt) PluginLog.Write("Stat texts in " + key + ": " + f.Item2);
+            return f;
         }
+        catch { _statTextFiles[suffix] = (0, 0); return (0, 0); }
+    }
+
+    private List<string> StatTextIn((long List, long Count) file, ExileCore.PoEMemory.FilesInMemory.StatsDat.StatRecord stat, int value)
+    {
+        var lines = new List<string>();
+        var mem = Mem;
         int id = Try(() => stat.ID, -1);
-        if (id < 0 || id >= _passiveTextCount) return lines;
+        if (id < 0 || id >= file.Count) return lines;
         string text = "";
         try
         {
-            long entry = mem.Read<long>(_passiveTextList + id * 8L);
+            long entry = mem.Read<long>(file.List + id * 8L);
             if (entry < 0x10000 || entry > 0x7FFF_FFFF_FFFF) return lines;
             long first = mem.Read<long>(entry + 0x10), last = mem.Read<long>(entry + 0x18);
             if (first < 0x10000 || last <= first || (last - first) % 0xE0 != 0 || last - first > 0xE0 * 16) return lines;

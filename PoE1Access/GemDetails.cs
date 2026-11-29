@@ -220,6 +220,10 @@ public partial class PoE1AccessCore
             }
             seen.Add(key);
             if (value == 0) continue;
+            // The game's own wording when its skill descriptions have one (Blood and Sand read
+            // "+10 to blood sand stance melee skills area damage +% final in blood stance", 29 Nov 2026).
+            var game = Try(() => GemStatText(key, value), new List<string>());
+            if (game.Count > 0) { lines.AddRange(game); continue; }
             string words = GemStatWords(key, value);
             if (words.Length > 0) lines.Add(words);
         }
@@ -302,6 +306,41 @@ public partial class PoE1AccessCore
                 break;
             }
         }
+        return result;
+    }
+
+    private readonly Dictionary<string, List<string>> _gemStatTexts = new Dictionary<string, List<string>>();
+    private List<string> _skillTextFiles;
+
+    /// <summary>A gem stat in the game's own words, from the skill stat descriptions the game has
+    /// loaded (the general one first, then each skill's own); empty when none has it.</summary>
+    private List<string> GemStatText(string key, int value)
+    {
+        string cacheKey = key + "|" + value;
+        if (_gemStatTexts.TryGetValue(cacheKey, out var known)) return known;
+        var result = new List<string>();
+        var stat = Try(() => GameController.Files.Stats.records.TryGetValue(key, out var r) ? r : null, null);
+        if (stat != null)
+        {
+            if (_skillTextFiles == null || _skillTextFiles.Count == 0)
+            {
+                var all = Try(() => GameController.Files.AllFiles.Keys.Where(k => k.IndexOf("StatDescriptions/", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    k.EndsWith(".csd", StringComparison.OrdinalIgnoreCase) && k.IndexOf("passive", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    k.IndexOf("skill", StringComparison.OrdinalIgnoreCase) >= 0).ToList(), new List<string>());
+                // The general skill descriptions first, then the gem ones, then each skill's own.
+                _skillTextFiles = all.OrderBy(k => k.EndsWith("/skill_stat_descriptions.csd", StringComparison.OrdinalIgnoreCase) ? 0
+                    : k.IndexOf("gem", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 2).ToList();
+                if (_skillTextFiles.Count > 0) PluginLog.Write("Skill stat description files: " + _skillTextFiles.Count);
+            }
+            foreach (string f in _skillTextFiles)
+            {
+                var file = StatTextFile(f, false);
+                if (file.List == 0) continue;
+                result = StatTextIn(file, stat, value);
+                if (result.Count > 0) break;
+            }
+        }
+        if (_gemStatTexts.Count < 5000) _gemStatTexts[cacheKey] = result;
         return result;
     }
 

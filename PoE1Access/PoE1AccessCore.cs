@@ -2535,6 +2535,20 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             string wFinal = Words(k[..^9]);
             return value >= 0 ? T($"{a}% more {wFinal}", $"{a}% más {wFinal}") : T($"{a}% less {wFinal}", $"{a}% menos {wFinal}");
         }
+        // The same with a condition after it: "..._area_damage_+%_final_in_blood_stance" ->
+        // "10% more ... area damage, in blood stance" (Blood and Sand, 29 Nov 2026).
+        int fin = k.IndexOf("_+%_final_", StringComparison.Ordinal);
+        if (fin > 0)
+        {
+            string what = Words(k[..fin]), cond = Words(k[(fin + 10)..]);
+            return value >= 0 ? T($"{a}% more {what}, {cond}", $"{a}% más {what}, {cond}") : T($"{a}% less {what}, {cond}", $"{a}% menos {what}, {cond}");
+        }
+        int inc = k.IndexOf("_+%_", StringComparison.Ordinal);
+        if (inc > 0)
+        {
+            string what = Words(k[..inc]), cond = Words(k[(inc + 4)..]);
+            return value >= 0 ? T($"{a}% increased {what}, {cond}", $"{a}% de aumento de {what}, {cond}") : T($"{a}% reduced {what}, {cond}", $"{a}% de reducción de {what}, {cond}");
+        }
         if (k.EndsWith("_+%"))
         {
             string wPct = Words(k[..^3]);

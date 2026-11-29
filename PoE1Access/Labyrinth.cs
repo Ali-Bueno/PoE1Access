@@ -48,7 +48,9 @@ internal sealed partial class Navigator
         bool lab = p.Contains("labyrinth") || p.Contains("/trial") || p.Contains("izaro");
         if (!lab) return LabKind.None;
         if (p.Contains("/monsters/") && !p.Contains("trap")) return LabKind.None;   // Izaro and the lab's monsters stay enemies
-        if (p.Contains("plaque")) return LabKind.Plaque;
+        // The trial's plaque; in the Lower Prison it is a "Bronze Monograph", LabyrinthTrialGlyphPrison
+        // (seen 29 Nov 2026), so a trial's glyph is a plaque too.
+        if (p.Contains("plaque") || p.Contains("trialglyph")) return LabKind.Plaque;
         if (p.Contains("darkshrine")) return LabKind.Darkshrine;
         if (p.Contains("lever") || p.Contains("switch")) return LabKind.Lever;
         if (p.Contains("key")) return LabKind.Key;

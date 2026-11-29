@@ -1511,6 +1511,9 @@ internal sealed partial class Navigator
             case LabKind.Key:
             case LabKind.Darkshrine:
             case LabKind.Font:
+            // The door into a trial ("Trial of Ascendancy", LabyrinthIntroDoor) was not listed at all,
+            // so a trial could not be found (29 Nov 2026).
+            case LabKind.Door:
                 return Cat.Objects;
         }
         switch (t)
@@ -1664,11 +1667,27 @@ internal sealed partial class Navigator
             if (ci >= 0 && ci < n && !_seen[ci]) newQuest.Add(ci);
         }
 
+        // A trial's door or plaque standing on ground you have not seen: "leads to the Trial of
+        // Ascendancy", as for exits and your quest (asked for 29 Nov 2026).
+        var newTrial = new List<int>();
+        foreach (Entity e in Entities())
+        {
+            var lk = LabObject(e);
+            if (lk != LabKind.Door && lk != LabKind.Plaque) continue;
+            Vector2 tp = Try(() => e.GridPosNum, Vector2.Zero);
+            if (tp == Vector2.Zero) continue;
+            var c = NearestPassable((int)tp.X, (int)tp.Y, 8);
+            if (c == null) continue;
+            int ci = c.Value.Item2 * _gridW + c.Value.Item1;
+            if (ci >= 0 && ci < n && !_seen[ci]) newTrial.Add(ci);
+        }
+
         // 2. Each unseen region behind those edges: its size, and how far it reaches from its edge.
         var regionOf = new Dictionary<int, int>();          // unseen cell -> region id
         var regions = new List<(int Size, float Reach, bool Capped)>();
         var regionHasExit = new List<bool>();
         var regionHasQuest = new List<bool>();
+        var regionHasTrial = new List<bool>();
         foreach (var (_, unseen) in edges)
         {
             if (regionOf.ContainsKey(unseen) || _uxStamp[unseen] > seenGen) continue;
@@ -1700,6 +1719,7 @@ internal sealed partial class Navigator
             regions.Add((size, reach, false));
             regionHasExit.Add(newExits.Any(c => _uxStamp[c] == gen));
             regionHasQuest.Add(newQuest.Any(c => _uxStamp[c] == gen));
+            regionHasTrial.Add(newTrial.Any(c => _uxStamp[c] == gen));
             // Every edge cell of this region belongs to it.
             foreach (var (_, u) in edges)
                 if (_uxStamp[u] == gen) regionOf[u] = id;
@@ -1725,6 +1745,7 @@ internal sealed partial class Navigator
             if (regionHasExit[id] && regionHasQuest[id]) label += T(", leads to a new exit and something for your quest", ", lleva a una salida nueva y a algo de tu misión");
             else if (regionHasExit[id]) label += T(", leads to a new exit", ", lleva a una salida nueva");
             else if (regionHasQuest[id]) label += T(", leads to something for your quest", ", lleva a algo de tu misión");
+            if (regionHasTrial[id]) label += T(", leads to the Trial of Ascendancy", ", lleva a la Prueba de Ascendencia");
 
             entries.Add((rank, (at - p).Length(), new ScanItem { Pos = at, Label = label, Cat = Cat.Unexplored }));
             if (entries.Count >= 30) break;

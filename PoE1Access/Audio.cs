@@ -433,7 +433,7 @@ internal static class Synth
 
     // ---- Things worth walking to, harmful ground and your own states (after Poe2Access's list) ----
 
-    public enum WorldCue { Chest, Shrine, Waypoint, Portal, Exit, Stash, Cauldron, Trap }
+    public enum WorldCue { Chest, Shrine, Waypoint, Portal, Exit, Stash, Cauldron, Trap, Lore }
 
     /// <summary>A short cue for a kind of object, from its side; pitch lowers it when below.</summary>
     public static float[] Object(WorldCue kind, float pan, float pitch)
@@ -455,6 +455,9 @@ internal static class Synth
             case WorldCue.Trap:
                 // A trap: two quick hard metallic ticks, like a blade catching.
                 return Seq(Tone(pan, 2400 * pitch, 0.018, 0.32), 0.05, Tone(pan, 1800 * pitch, 0.022, 0.3));
+            case WorldCue.Lore:
+                // A piece of lore: a page turning (a short soft rustle), then a gentle high bell.
+                return Seq(Air(pan, 0.09, 0.3), 0.02, Bell(pan, 1318 * pitch, new[] { 1.0, 2.0, 3.0 }, 0.08, 0.2, 0));
             case WorldCue.Cauldron:
                 // A cauldron bubbling: three low rising blobs over a hollow hum.
                 return Mix(Drone(pan, 73 * pitch, 0.42, 0.22, 0),

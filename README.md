@@ -119,7 +119,7 @@ when the player first meets one (kept in `app\mechanics-seen.txt`). `PoE1Access/
 handles the Trials of Ascendancy and the Labyrinth: written before reaching one, it matches
 objects by words in their paths (traps get a Traps scanner kind and a ticking cue when you
 are about to reach one; a trial's door, levers, keys, Locked Door and plaque get a Trial of
-Ascendancy kind and stay listed once seen; other doors go under Doors; Darkshrines under Objects) and logs every one found as `Labyrinth object:
+Ascendancy kind and stay listed once seen; other doors go under Doors; diaries and other lore under Lore, with a page-turning sound; Darkshrines under Objects) and logs every one found as `Labyrinth object:
 <path> kind=... type=... states=...`, to be made exact from the first test.
 
 ## Menus the mod has not seen

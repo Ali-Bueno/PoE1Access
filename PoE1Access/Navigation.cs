@@ -586,6 +586,7 @@ internal sealed partial class Navigator
             EntityType t = Try(() => e.Type, EntityType.Error);
             bool player = t == EntityType.Player;
             if (t != EntityType.Npc && !player) continue;
+            if (!player && IsLore(e)) continue;   // lore has its own sound (WorldCues)
             if (player ? !PlayerSounds : !NpcSounds) continue;
             if (player && Try(() => e.Address, 0L) == me) continue;
             // An NPC who has gone (the Dying Exile once dead) stays in the game's list but can no
@@ -1234,9 +1235,9 @@ internal sealed partial class Navigator
     // Trial: a Trial of Ascendancy's door, lever, Locked Door and plaque; Doors: every other door
     // and door switch (asked for 30 Nov 2026, each apart from Objects).
     // Explored: the ground you have seen, in stretches (Explored.cs).
-    public enum Cat { Quest, Death, Exits, Unexplored, Explored, Trial, Doors, Waypoints, Characters, Players, Enemies, Traps, Items, Chests, Objects, None }
+    public enum Cat { Quest, Death, Exits, Unexplored, Explored, Trial, Doors, Waypoints, Characters, Lore, Players, Enemies, Traps, Items, Chests, Objects, None }
 
-    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Explored, Cat.Trial, Cat.Doors, Cat.Waypoints, Cat.Characters, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
+    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Explored, Cat.Trial, Cat.Doors, Cat.Waypoints, Cat.Characters, Cat.Lore, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
 
     /// <summary>Whether this area has a trial (set by TickLabyrinth; read by Category, which is static).</summary>
     public static bool TrialArea;
@@ -1250,6 +1251,7 @@ internal sealed partial class Navigator
         Cat.Explored => T("Explored", "Explorado"),
         Cat.Waypoints => T("Waypoints", "Transportadores"),
         Cat.Characters => T("Characters", "Personajes"),
+        Cat.Lore => T("Lore", "Historia"),
         Cat.Players => T("Other players", "Otros jugadores"),
         Cat.Enemies => T("Enemies", "Enemigos"),
         Cat.Traps => T("Traps", "Trampas"),
@@ -1561,6 +1563,9 @@ internal sealed partial class Navigator
             case EntityType.Waypoint:
                 return Cat.Waypoints;
             case EntityType.Npc:
+                // A diary, letter or other piece of lore is not a character (asked for 1 Dec 2026),
+                // and stays listed after it is read.
+                if (IsLore(e)) return Cat.Lore;
                 return NpcPresent(e) ? Cat.Characters : Cat.None;
             case EntityType.Player:
                 return Cat.Players;   // yourself is left out where the lists are made (IsMe)

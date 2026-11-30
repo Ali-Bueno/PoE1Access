@@ -187,6 +187,9 @@ beside you. A trial's door, its levers and keys, any Locked Door in it and its p
 scanner kind of their own, Trial of Ascendancy, and stay listed for the visit once seen, with
 their state ("Lever, not pulled", "Locked Door, locked, a lever opens it"); unexplored ground
 that holds the trial says "leads to the Trial of Ascendancy". Every other door is under Doors.
+Diaries, letters and other pieces of lore are not characters: they have a scanner kind of
+their own, Lore, stay listed after you read them, and sound like a page turning and a gentle
+bell instead of an NPC's tap.
 Darkshrines, the Altar of Ascendancy and the Divine Font are under Objects; pressure plates are
 under Traps. In the Labyrinth, an exit to a chamber says what its name means
 ("Basilica Annex, a dead end", "Sepulchre Halls, three ways", "Aspirant's Trial, a fight with

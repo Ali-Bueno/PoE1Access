@@ -56,6 +56,7 @@ internal sealed partial class Navigator
                 EntityType.Portal or EntityType.TownPortal => Synth.WorldCue.Portal,
                 EntityType.AreaTransition => Synth.WorldCue.Exit,
                 EntityType.Stash => Synth.WorldCue.Stash,
+                EntityType.Npc => IsLore(e) ? Synth.WorldCue.Lore : (Synth.WorldCue?)null,
                 // A Coven's Cauldron until its Fate is chosen, and the boss cauldron.
                 EntityType.IngameIcon => CovenObject(e) switch
                 {

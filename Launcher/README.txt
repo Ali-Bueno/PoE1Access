@@ -227,7 +227,9 @@ In game (controller, L3 = left stick click / keyboard):
 - World map (from a waypoint): opening it says the act and your current quest; moving the
   selection says the place and its kind ("Lioneye's Watch, Town"); tap L3 for its flavour text
 - Triple tap L3 / Delete: guide to the chosen thing on or off (R3 is left to the game, which
-  opens skill binding with it)
+  opens skill binding with it). With "Guide to the scanner's choice without confirming" on
+  (Navigation, off by default) the guide starts by itself on whatever the scanner names, with
+  nothing more said, and the next flick moves it; triple tap L3 still turns it off.
 - F9: repeat the last thing said
 - F5, F6: previous, next item in your inventory; F7: inventory or equipment
 Every key can be changed in Exile API's menu (F12), under PoE1Access.

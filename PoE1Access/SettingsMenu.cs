@@ -75,6 +75,7 @@ public partial class PoE1AccessCore
                 Sw(T("Say new quest objectives as they appear", "Decir los objetivos de misión nuevos cuando aparecen"), Settings.QuestObjectives),
                 Sw(T("Loot follows the game's loot filter", "El botín sigue el filtro de botín del juego"), Settings.FollowLootFilter),
                 Sw(T("Explore mode: guiding to unexplored ground goes on to the next", "Modo exploración: la guía al terreno sin explorar sigue al siguiente"), Settings.ExploreMode),
+                Sw(T("Guide to the scanner's choice without confirming", "Guiar a la elección del escáner sin confirmar"), Settings.GuideWithoutConfirming),
                 Sw(T("Warn about dangerous map mods", "Avisar de modificadores de mapa peligrosos"), Settings.MapModWarnings),
                 Sw(T("Atlas finder on the D-pad", "Buscador del Atlas en la cruceta"), Settings.AtlasFinder),
                 Sw(T("Quest route, once you have finished the campaign", "Ruta de misión, una vez terminada la campaña"), Settings.QuestRoute),

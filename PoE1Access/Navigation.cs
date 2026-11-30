@@ -2019,7 +2019,12 @@ internal sealed partial class Navigator
         if (list.Count > 1) text += ", " + T($"{_scanIndex + 1} of {list.Count}", $"{_scanIndex + 1} de {list.Count}");
         if (catChanged) text = T($"{CatName(Order[_catIndex])}. {text}", $"{CatName(Order[_catIndex])}. {text}");
         _say(text);
+        // Guide without confirming (as in Poe2Access, asked for 1 Dec 2026): the beacon starts on
+        // whatever the scanner names, with nothing more said; the next flick moves it.
+        if (GuideWithoutConfirming) StartGuide(itemName, true);
     }
+
+    public bool GuideWithoutConfirming;
 
     /// <summary>Where the scanner's choice is now.</summary>
     public bool SayChoice(Func<Entity, string> itemName)
@@ -2189,7 +2194,12 @@ internal sealed partial class Navigator
             return;
         }
         if (_scanChoice == null) { _say(T("Choose something with the scanner first", "Primero elige algo con el escáner")); return; }
+        StartGuide(itemName, false);
+    }
 
+    private void StartGuide(Func<Entity, string> itemName, bool silent)
+    {
+        if (_scanChoice == null) return;
         _guideTarget = _scanChoice;
         _guideCat = _guideTarget.Cat;
         _guideItemName = itemName;
@@ -2198,6 +2208,7 @@ internal sealed partial class Navigator
         _guidePath = null;
         _guidePathMs = 0;
         ResetPrompts();
+        if (silent) return;
         Vector2 p = PlayerGrid();
         _say(T($"Guiding to {_guideName}, {RouteText(p, _guideLastPos)}", $"Guiando a {_guideName}, {RouteText(p, _guideLastPos)}"));
     }

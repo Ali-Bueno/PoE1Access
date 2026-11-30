@@ -39,6 +39,9 @@ public class PoE1AccessSettings : ISettings
     // Maps and speed (Atlas.cs, Mapping.cs).
     public ToggleNode FollowLootFilter { get; set; } = new ToggleNode(true);
     public ToggleNode ExploreMode { get; set; } = new ToggleNode(true);
+    // The guide beacon starts on whatever the scanner names, without L3 and the right stick
+    // (Poe2Access's "Guide to the scanner's choice without confirming"); off by default.
+    public ToggleNode GuideWithoutConfirming { get; set; } = new ToggleNode(false);
     public ToggleNode MapModWarnings { get; set; } = new ToggleNode(true);
     public ToggleNode AtlasFinder { get; set; } = new ToggleNode(true);
     // The way through the areas to your quest, once a character has finished the campaign (QuestRoute.cs).

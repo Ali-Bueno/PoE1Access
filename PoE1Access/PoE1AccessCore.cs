@@ -516,6 +516,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
                 _nav.AnnounceTarget = Settings.AnnounceTarget.Value;
                 _nav.FollowLootFilter = Settings.FollowLootFilter.Value;
                 _nav.ExploreMode = Settings.ExploreMode.Value;
+                _nav.GuideWithoutConfirming = Settings.GuideWithoutConfirming.Value;
             }
             // Skill binding mode (R3) keeps the guide's
             // directions quiet like a window does, so they do not talk over the skills.

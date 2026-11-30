@@ -147,14 +147,30 @@ internal sealed partial class Navigator
     /// <summary>True once a trap or a trial's plaque has been seen in this area.</summary>
     public bool TrialHere { get; private set; }
 
+    private readonly Dictionary<long, string> _stateLogged = new Dictionary<long, string>();
+
     private void TickLabyrinth(long now)
     {
         if (now < _nextLabLogMs) return;
         _nextLabLogMs = now + 1000;
         long area = Try(() => (long)_gc.Area.CurrentArea.Hash, 0L);
-        if (area != _labLogArea) { _labLogArea = area; _labLogged.Clear(); TrialHere = false; }
+        if (area != _labLogArea) { _labLogArea = area; _labLogged.Clear(); _stateLogged.Clear(); TrialHere = false; }
         foreach (Entity e in Entities())
         {
+            // Doors and levers: each change of their state is logged, to check what is read.
+            string st = ObjectState(e);
+            if (st.Length > 0)
+            {
+                long sid = Try(() => (long)e.Id, 0L);
+                string flags = "";
+                try { var tr = e.GetComponent<Transitionable>(); if (tr != null && tr.Address != 0) flags = " flags=" + tr.Flag1 + "/" + tr.Flag2; } catch { }
+                string now2 = st + flags + " targetable=" + Try(() => e.IsTargetable, false);
+                if (!_stateLogged.TryGetValue(sid, out string was) || was != now2)
+                {
+                    _stateLogged[sid] = now2;
+                    PluginLog.Write("Object state: " + Try(() => e.RenderName, "") + " (" + Try(() => e.Path, "") + ")" + now2);
+                }
+            }
             LabKind kind = LabObject(e);
             if (kind == LabKind.None) continue;
             if (kind == LabKind.Trap || kind == LabKind.Plaque) TrialHere = true;

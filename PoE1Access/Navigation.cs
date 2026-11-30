@@ -1873,6 +1873,24 @@ internal sealed partial class Navigator
         return string.Join(", ", names);
     }
 
+    /// <summary>A door's or lever's state: ", locked, a lever opens it", ", open", ", not pulled",
+    /// ", pulled"; "" for anything else. A trial's way on depends on them (the Lower Prison's
+    /// Locked Door opens with a lever further in; 30 Nov 2026 nothing said which was which).</summary>
+    private static string ObjectState(Entity e)
+    {
+        if (e == null || Try(() => e.Type, EntityType.Error) == EntityType.Monster) return "";
+        var block = Try(() => e.GetComponent<TriggerableBlockage>(), null);
+        if (block != null && block.Address != 0)
+        {
+            if (!Try(() => block.IsClosed, false)) return T(", open", ", abierta");
+            string name = Try(() => e.RenderName, "") ?? "";
+            return name.IndexOf("Locked", StringComparison.OrdinalIgnoreCase) >= 0 ? T(", locked, a lever opens it", ", cerrada con llave, la abre una palanca") : T(", closed", ", cerrada");
+        }
+        if (LabObject(e) == LabKind.Lever)
+            return Try(() => e.IsTargetable, true) ? T(", not pulled", ", sin accionar") : T(", pulled", ", accionada");
+        return "";
+    }
+
     private static string Describe(Entity e, Func<Entity, string> itemName)
     {
         string name = NameOf(e, itemName);
@@ -1904,7 +1922,7 @@ internal sealed partial class Navigator
                 return T($"{name}, has a quest", $"{name}, con misión");
         }
         catch { }
-        return name;
+        return name + ObjectState(e);
     }
 
     /// <summary>Scanner step. dCat: -1/+1 change category; dItem: -1/+1 move in it.</summary>

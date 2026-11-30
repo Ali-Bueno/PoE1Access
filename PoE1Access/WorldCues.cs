@@ -24,6 +24,20 @@ internal sealed partial class Navigator
     private readonly Dictionary<long, long> _objectNextMs = new Dictionary<long, long>();
     private long _nextObjectTickMs, _lastObjectCueMs;
 
+    private const float TrapAheadCells = 12f, TrapBesideCells = 4f;
+
+    /// <summary>A trap you are about to walk into: within a few steps where the left stick points,
+    /// or right beside you.</summary>
+    private bool TrapAhead(Vector2 p, Vector2 g, float dist)
+    {
+        if (dist <= TrapBesideCells) return true;
+        if (dist > TrapAheadCells || LeftStick.Length() < 0.5f) return false;
+        Vector2 sd = ScreenDir(p, g);
+        if (sd.Length() < 0.01f) return true;
+        float dot = Vector2.Dot(Vector2.Normalize(sd), Vector2.Normalize(LeftStick));
+        return dot > 0.7f;
+    }
+
     private void TickObjects(long now, Vector2 p)
     {
         if (!ObjectSounds || now < _nextObjectTickMs) return;
@@ -59,7 +73,9 @@ internal sealed partial class Navigator
             if (dist > ObjectCells) continue;
             // Chests only in sight (many sit behind walls); the rest lead the way from anywhere near.
             if (kind == Synth.WorldCue.Chest && !InSight(p, g)) continue;
-            if (kind == Synth.WorldCue.Trap && dist > 60f) continue;   // traps: within about a screen
+            // A trap only when it is about to reach you: close and where you are heading, or right
+            // beside you; every trap of a screen ticking at once said nothing useful (30 Nov 2026).
+            if (kind == Synth.WorldCue.Trap && !TrapAhead(p, g, dist)) continue;
             // The sound pack's chest (or corpse, or weapon rack) and stash, when you have one.
             string file = !PackOn ? null
                 : kind == Synth.WorldCue.Chest ? Pack.File(SoundPack.ChestSound(Try(() => e.RenderName, ""), Try(() => e.Path, "")))

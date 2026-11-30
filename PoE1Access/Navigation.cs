@@ -1223,9 +1223,10 @@ internal sealed partial class Navigator
 
     // Trial: a Trial of Ascendancy's door, lever, Locked Door and plaque; Doors: every other door
     // and door switch (asked for 30 Nov 2026, each apart from Objects).
-    public enum Cat { Quest, Death, Exits, Unexplored, Trial, Doors, Waypoints, Characters, Players, Enemies, Traps, Items, Chests, Objects, None }
+    // Explored: the ground you have seen, in stretches (Explored.cs).
+    public enum Cat { Quest, Death, Exits, Unexplored, Explored, Trial, Doors, Waypoints, Characters, Players, Enemies, Traps, Items, Chests, Objects, None }
 
-    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Trial, Cat.Doors, Cat.Waypoints, Cat.Characters, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
+    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Explored, Cat.Trial, Cat.Doors, Cat.Waypoints, Cat.Characters, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
 
     /// <summary>Whether this area has a trial (set by TickLabyrinth; read by Category, which is static).</summary>
     public static bool TrialArea;
@@ -1236,6 +1237,7 @@ internal sealed partial class Navigator
         Cat.Death => T("Where you died", "Donde moriste"),
         Cat.Exits => T("Exits", "Salidas"),
         Cat.Unexplored => T("Unexplored", "Sin explorar"),
+        Cat.Explored => T("Explored", "Explorado"),
         Cat.Waypoints => T("Waypoints", "Transportadores"),
         Cat.Characters => T("Characters", "Personajes"),
         Cat.Players => T("Other players", "Otros jugadores"),
@@ -1595,6 +1597,7 @@ internal sealed partial class Navigator
     private List<ScanItem> List(Cat cat, Vector2 p)
     {
         if (cat == Cat.Unexplored) return UnexploredList(p);
+        if (cat == Cat.Explored) return ExploredList(p);
         if (cat == Cat.Death) return DeathList();
         var list = Entities().Where(e => Category(e) == cat && !IsMe(e));
         if (cat == Cat.Enemies) list = list.Where(OnScreen);   // only what a sighted player sees

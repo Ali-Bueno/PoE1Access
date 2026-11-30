@@ -1221,9 +1221,14 @@ internal sealed partial class Navigator
     // Scanner
     // ===================================================================
 
-    public enum Cat { Quest, Death, Exits, Unexplored, Waypoints, Characters, Players, Enemies, Traps, Items, Chests, Objects, None }
+    // Trial: a Trial of Ascendancy's door, lever, Locked Door and plaque; Doors: every other door
+    // and door switch (asked for 30 Nov 2026, each apart from Objects).
+    public enum Cat { Quest, Death, Exits, Unexplored, Trial, Doors, Waypoints, Characters, Players, Enemies, Traps, Items, Chests, Objects, None }
 
-    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Waypoints, Cat.Characters, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
+    private static readonly Cat[] Order = { Cat.Quest, Cat.Death, Cat.Exits, Cat.Unexplored, Cat.Trial, Cat.Doors, Cat.Waypoints, Cat.Characters, Cat.Players, Cat.Enemies, Cat.Traps, Cat.Items, Cat.Chests, Cat.Objects };
+
+    /// <summary>Whether this area has a trial (set by TickLabyrinth; read by Category, which is static).</summary>
+    public static bool TrialArea;
 
     private static string CatName(Cat c) => c switch
     {
@@ -1236,6 +1241,8 @@ internal sealed partial class Navigator
         Cat.Players => T("Other players", "Otros jugadores"),
         Cat.Enemies => T("Enemies", "Enemigos"),
         Cat.Traps => T("Traps", "Trampas"),
+        Cat.Trial => T("Trial of Ascendancy", "Prueba de Ascendencia"),
+        Cat.Doors => T("Doors", "Puertas"),
         Cat.Items => T("Items", "Objetos"),
         Cat.Chests => T("Chests", "Cofres"),
         Cat.Objects => T("Objects", "Objetos del entorno"),
@@ -1523,14 +1530,14 @@ internal sealed partial class Navigator
         switch (LabObject(e))
         {
             case LabKind.Trap: return Cat.Traps;
+            // The trial's way: its door ("Trial of Ascendancy"), levers, keys and plaque.
             case LabKind.Plaque:
             case LabKind.Lever:
             case LabKind.Key:
+            case LabKind.Door:
+                return Cat.Trial;
             case LabKind.Darkshrine:
             case LabKind.Font:
-            // The door into a trial ("Trial of Ascendancy", LabyrinthIntroDoor) was not listed at all,
-            // so a trial could not be found (29 Nov 2026).
-            case LabKind.Door:
                 return Cat.Objects;
         }
         switch (t)
@@ -1556,9 +1563,12 @@ internal sealed partial class Navigator
                 return Cat.None;
             case EntityType.Stash:   // in towns and hideouts
                 return Cat.Objects;
-            case EntityType.QuestObject:
             case EntityType.Door:
+                // A trial's Locked Door belongs with the trial; other doors are doors.
+                return TrialArea && (Try(() => e.RenderName, "") ?? "").IndexOf("Locked", StringComparison.OrdinalIgnoreCase) >= 0 ? Cat.Trial : Cat.Doors;
             case EntityType.DoorSwitch:
+                return Cat.Doors;
+            case EntityType.QuestObject:
             case EntityType.CraftUnlock:
                 return Cat.Objects;
             case EntityType.IngameIcon:
@@ -1592,12 +1602,12 @@ internal sealed partial class Navigator
         if (cat == Cat.Exits) list = list.Where(e => !HiddenExit(e));
         if (cat == Cat.Quest) list = list.Where(e => !HiddenQuest(e));
         var items = list.Select(Of).ToList();
-        if (cat == Cat.Objects)
+        if (cat == Cat.Trial)
         {
-            // A trial's door, plaque and lever seen this visit and now out of the game's range.
+            // A trial's door, plaque, lever and Locked Door seen this visit and now out of the game's range.
             var liveObjects = new HashSet<long>(items.Where(s => s.E != null).Select(s => Try(() => (long)s.E.Id, 0L)));
             foreach (var kv in _trialSpots)
-                if (!liveObjects.Contains(kv.Key)) items.Add(new ScanItem { Pos = kv.Value.Pos, Label = kv.Value.Label, Cat = Cat.Objects });
+                if (!liveObjects.Contains(kv.Key)) items.Add(new ScanItem { Pos = kv.Value.Pos, Label = kv.Value.Label, Cat = Cat.Trial });
         }
         if (cat == Cat.Exits)
         {

@@ -115,8 +115,9 @@ follows or copies it as a build code, and tries support gems on the calculated s
 in the order the campaign brings them in, each with how it works with the mod) and one-time tips
 when the player first meets one (kept in `app\mechanics-seen.txt`). `PoE1Access/Labyrinth.cs`
 handles the Trials of Ascendancy and the Labyrinth: written before reaching one, it matches
-objects by words in their paths (traps get a Traps scanner kind and a ticking cue; plaques,
-levers, keys and Darkshrines go under Objects) and logs every one found as `Labyrinth object:
+objects by words in their paths (traps get a Traps scanner kind and a ticking cue when you
+are about to reach one; a trial's door, levers, keys, Locked Door and plaque get a Trial of
+Ascendancy kind and stay listed once seen; other doors go under Doors; Darkshrines under Objects) and logs every one found as `Labyrinth object:
 <path> kind=... type=... states=...`, to be made exact from the first test.
 
 ## Menus the mod has not seen

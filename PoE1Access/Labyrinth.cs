@@ -154,7 +154,7 @@ internal sealed partial class Navigator
         if (now < _nextLabLogMs) return;
         _nextLabLogMs = now + 1000;
         long area = Try(() => (long)_gc.Area.CurrentArea.Hash, 0L);
-        if (area != _labLogArea) { _labLogArea = area; _labLogged.Clear(); _stateLogged.Clear(); TrialHere = false; }
+        if (area != _labLogArea) { _labLogArea = area; _labLogged.Clear(); _stateLogged.Clear(); TrialHere = false; TrialArea = false; }
         foreach (Entity e in Entities())
         {
             // Doors and levers: each change of their state is logged, to check what is read.
@@ -173,7 +173,7 @@ internal sealed partial class Navigator
             }
             LabKind kind = LabObject(e);
             if (kind == LabKind.None) continue;
-            if (kind == LabKind.Trap || kind == LabKind.Plaque) TrialHere = true;
+            if (kind == LabKind.Trap || kind == LabKind.Plaque || kind == LabKind.Door) TrialHere = TrialArea = true;
             string path = Try(() => e.Path, "") ?? "";
             if (_labLogged.Count > 300 || !_labLogged.Add(path)) continue;
             string states = "";

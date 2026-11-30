@@ -162,10 +162,14 @@ once for all your characters (app\mechanics-seen.txt). Turn the tips off with "T
 game mechanics" in the Speech submenu.
 
 TRIALS OF ASCENDANCY AND THE LABYRINTH (NOT TESTED YET)
-Traps have a scanner kind of their own, Traps, and the two nearest tick from their side within
-about a screen, faster as you get closer (a quick metallic double tick). Trial plaques, levers,
-keys and Darkshrines are listed under Objects, with the Altar of Ascendancy and the Divine Font; pressure
-plates are under Traps. In the Labyrinth, an exit to a chamber says what its name means
+Traps have a scanner kind of their own, Traps, and a trap ticks from its side (a quick metallic
+double tick) when you are about to walk into it: close, where the left stick points, or right
+beside you. A trial's door, its levers and keys, any Locked Door in it and its plaque have a
+scanner kind of their own, Trial of Ascendancy, and stay listed for the visit once seen, with
+their state ("Lever, not pulled", "Locked Door, locked, a lever opens it"); unexplored ground
+that holds the trial says "leads to the Trial of Ascendancy". Every other door is under Doors.
+Darkshrines, the Altar of Ascendancy and the Divine Font are under Objects; pressure plates are
+under Traps. In the Labyrinth, an exit to a chamber says what its name means
 ("Basilica Annex, a dead end", "Sepulchre Halls, three ways", "Aspirant's Trial, a fight with
 Izaro"). This was written before anyone reached a trial
 with the mod: the mod writes every trial and Labyrinth object it finds to its log ("Labyrinth

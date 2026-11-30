@@ -52,10 +52,15 @@ The two nearest NPCs make a light wooden tap from their side, and
 the nearest other player a quicker, higher double tap (NpcSounds). Life, mana and energy shield
 are spoken as they fall below 75, 50 and 25 percent (AnnounceResources). Double tap L3 for your
 level and how far you are to the next one ("Level 1, 65 percent of the way to level 2"), then life, mana and the area. Enemies are named once as they come into view, a
-pack in one line with the way to its middle: "Zombie, 3, up right. Rhoa, rare, left". When the
-game's target lands on a living enemy you hear two quick blips and its name, with its life when
-hurt. Settings: EnemySounds, EnemyVolume, AnnounceEnemies, EnemyDirections, CrosshairBeep,
-AnnounceTarget.
+pack in one line with the way to its middle: "Zombie, 3, up right. Rhoa, rare, left". Whatever
+the game is targeting hums steadily from its side (the target tone), higher as its life falls,
+with a short falling note when it dies; ordinary monsters hum plainly, magic ones fuller, rare
+ones brighter and faster, bosses lower and slower. When the target moves to another monster of
+the same kind the hum just slides across; two quick blips play only when it lands on something
+that matters: a magic, rare or boss enemy, a different kind of monster, or the first target
+after a pause. Its name is said, with its life when hurt. The mod never picks the target: the
+game does, and the hum follows it. Settings: EnemySounds, EnemyVolume, AnnounceEnemies,
+EnemyDirections, TargetTone, CrosshairBeep, AnnounceTarget.
 
 WARNING
 This is an unofficial tool. It reads the game's memory through Exile API, but never changes it

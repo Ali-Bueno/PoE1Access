@@ -99,6 +99,56 @@ internal sealed class AudioEngine : IDisposable
         }
     }
 
+    // One looping sound kept going and steered while it plays (the target tone): a mono voice
+    // whose side, pitch and loudness are changed in place, so it slides instead of restarting.
+    private readonly WaveFormat _mono = new WaveFormat(SampleRate, 16, 1);
+    private SourceVoice _loop;
+    private DataStream _loopData, _loopOld;
+    private string _loopKey;
+
+    /// <summary>Starts the loop `key` (mono samples from `make`, played over and over) or keeps it
+    /// going, from `pan` (-1 left .. +1 right) at `ratio` times its pitch.</summary>
+    public void SetLoop(string key, Func<float[]> make, float volume, float pan, float ratio)
+    {
+        if (_xa == null) return;
+        try
+        {
+            _loop ??= new SourceVoice(_xa, _mono, VoiceFlags.None, 4f);
+            if (key != _loopKey)
+            {
+                string ck = "loop:" + key;
+                if (!_cache.TryGetValue(ck, out short[] pcm)) { pcm = ToPcm(make()); _cache[ck] = pcm; }
+                _loop.Stop();
+                _loop.FlushSourceBuffers();
+                var data = DataStream.Create(pcm, true, false);
+                _loop.SubmitSourceBuffer(new AudioBuffer { Stream = data, AudioBytes = pcm.Length * 2, Flags = BufferFlags.EndOfStream, LoopCount = AudioBuffer.LoopInfinite }, null);
+                // The buffer flushed just now may still be read for a moment: freed at the next change.
+                _loopOld?.Dispose();
+                _loopOld = _loopData;
+                _loopData = data;
+                _loopKey = key;
+                _loop.Start();
+            }
+            double a = (Math.Max(-1f, Math.Min(1f, pan)) + 1) * Math.PI / 4;
+            _loop.SetOutputMatrix(1, 2, new[] { (float)Math.Cos(a), (float)Math.Sin(a) });
+            _loop.SetFrequencyRatio(Math.Max(0.25f, Math.Min(4f, ratio)));
+            _loop.SetVolume(Math.Min(4f, volume * Master * Duck));
+        }
+        catch
+        {
+            // never let sound break the plugin
+        }
+    }
+
+    public bool LoopPlaying => _loopKey != null;
+
+    public void StopLoop()
+    {
+        if (_loop == null || _loopKey == null) return;
+        try { _loop.Stop(); _loop.FlushSourceBuffers(); } catch { }
+        _loopKey = null;
+    }
+
     private SourceVoice GetVoice(out int slot)
     {
         for (int i = 0; i < _voices.Count; i++)
@@ -135,6 +185,9 @@ internal sealed class AudioEngine : IDisposable
                 data?.Dispose();
             }
             _voices.Clear();
+            if (_loop != null) { _loop.DestroyVoice(); _loop.Dispose(); _loop = null; }
+            _loopData?.Dispose();
+            _loopOld?.Dispose();
             _master?.Dispose();
             _xa?.Dispose();
         }
@@ -595,6 +648,53 @@ internal static class Synth
         var b = new float[one.Length * 2 + gap];
         Array.Copy(one, b, one.Length);
         Array.Copy(one, 0, b, one.Length + gap, one.Length);
+        return b;
+    }
+
+    // Target tone (1 Dec 2026): a soft hum with a gentle throb, one second long and looping
+    // seamlessly (every frequency a whole number of hertz), mono so it can be steered while it
+    // plays. Ordinary: a plain 330 Hz hum; magic adds a fifth; rare adds the octave and throbs
+    // faster; a boss is lower and slower.
+    public static float[] TargetLoop(ExileCore.Shared.Enums.MonsterRarity rarity)
+    {
+        var b = new float[SR];
+        (double F, double A)[] parts;
+        double throb, depth = 0.35;
+        switch (rarity)
+        {
+            case ExileCore.Shared.Enums.MonsterRarity.Magic:
+                parts = new[] { (330.0, 0.6), (495.0, 0.25), (660.0, 0.1) }; throb = 6; break;
+            case ExileCore.Shared.Enums.MonsterRarity.Rare:
+                parts = new[] { (330.0, 0.55), (495.0, 0.25), (990.0, 0.15) }; throb = 9; depth = 0.45; break;
+            case ExileCore.Shared.Enums.MonsterRarity.Unique:
+                parts = new[] { (247.0, 0.6), (370.0, 0.3), (494.0, 0.15) }; throb = 4; depth = 0.5; break;
+            default:
+                parts = new[] { (330.0, 0.7), (660.0, 0.15) }; throb = 6; break;
+        }
+        for (int i = 0; i < SR; i++)
+        {
+            double t = (double)i / SR, v = 0;
+            foreach (var (f, a) in parts) v += Math.Sin(2 * Math.PI * f * t) * a;
+            double env = 1 - depth * (0.5 + 0.5 * Math.Cos(2 * Math.PI * throb * t));
+            b[i] = (float)(v * env * 0.32);
+        }
+        return b;
+    }
+
+    // Target down: the enemy you were on has died; a short fall from 700 to 220 Hz.
+    public static float[] TargetDown(float pan)
+    {
+        var b = Buffer(0.16);
+        var g = Gains(pan);
+        int n = b.Length / 2;
+        double phase = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double x = (double)i / n, t = (double)i / SR;
+            phase += 2 * Math.PI * (700 - 480 * x) / SR;
+            double env = Math.Min(1, t / 0.004) * (1 - x) * (1 - x);
+            Put(b, i, (float)((Math.Sin(phase) * 0.8 + Math.Sin(2 * phase) * 0.15) * env * 0.5), g);
+        }
         return b;
     }
 

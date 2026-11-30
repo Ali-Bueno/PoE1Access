@@ -454,14 +454,16 @@ internal sealed partial class Navigator
             if (targeted == null && Try(() => e.GetComponent<Targetable>()?.isTargeted ?? false, false) && InSight(p, g)) targeted = e;
         }
 
-        // Target: blips and the name when it lands on a new living enemy.
+        // Target: blips and the name when it lands on a new living enemy. With the target tone, the
+        // blips only when it lands on something that matters (see TickTargetTone).
         long tid = targeted != null ? Try(() => (long)targeted.Id, -1L) : -1;
+        bool matters = TickTargetTone(targeted, tid, p, now);
         if (tid != _targetId)
         {
             _targetId = tid;
             if (targeted != null)
             {
-                if (CrosshairBeep) _audio.Play("crosshair", Synth.Blips, EnemyVolume?.Invoke() ?? 0.7f);
+                if (CrosshairBeep && (!TargetTone || matters)) _audio.Play("crosshair", Synth.Blips, EnemyVolume?.Invoke() ?? 0.7f);
                 if (AnnounceTarget)
                 {
                     // The same name again within 2 seconds (the target moving between monsters of
@@ -527,6 +529,7 @@ internal sealed partial class Navigator
         int Rank(MonsterRarity r) => r == MonsterRarity.Unique ? 0 : r == MonsterRarity.Rare || r == MonsterRarity.Magic ? 1 : 2;
         var streams = near
             .Where(x => InSight(p, x.G))   // behind a wall: silent, uniques too
+            .Where(x => !(TargetTone && _audio.LoopPlaying && x.Id == _toneId))   // the target has its tone
             .OrderBy(x => Rank(x.Rarity)).ThenBy(x => x.Dist)
             .Take(EnemyVoices).ToList();
         if (streams.Count == 0 || now - _lastEnemyCueMs < 100) return;
@@ -736,6 +739,8 @@ internal sealed partial class Navigator
     /// <summary>Called every frame: loops not kept up by the loot tick stop.</summary>
     public void LoopWatchdog(long now)
     {
+        // The target tone stops when nothing keeps it up (a menu, the enemy tick not running).
+        if (_audio.LoopPlaying && now - _toneTouchedMs > 300) { _audio.StopLoop(); _toneId = -1; }
         if (_lootLoops.Count > 0 && now - _lootLoopsTouchedMs > 600) StopLootLoops();
     }
 

@@ -152,6 +152,9 @@ public class PoE1AccessSettings : ISettings
     public ToggleNode EnemyDirections { get; set; } = new ToggleNode(true);
     // Two short blips when the game's target lands on a living enemy.
     public ToggleNode CrosshairBeep { get; set; } = new ToggleNode(true);
+    // A steady hum on the game's target: from its side, higher as its life falls, a falling note
+    // when it dies; the blips then only for a target that matters.
+    public ToggleNode TargetTone { get; set; } = new ToggleNode(true);
     // Name the targeted enemy, with its life when hurt.
     public ToggleNode AnnounceTarget { get; set; } = new ToggleNode(true);
 

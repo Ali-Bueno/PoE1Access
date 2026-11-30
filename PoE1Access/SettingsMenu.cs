@@ -112,6 +112,7 @@ public partial class PoE1AccessCore
                     Label = T("Which loot sounds", "Qué sonidos de botín"), Range = Settings.LootFilter, Step = 1,
                     Words = v => v == 0 ? T("all items", "todos los objetos") : v == 1 ? T("magic or better", "mágicos o mejores") : T("valuable only", "solo los valiosos"),
                 },
+                Sw(T("Target tone", "Tono del objetivo"), Settings.TargetTone),
                 Sw(T("Targeting blips", "Pitidos de apuntado"), Settings.CrosshairBeep),
                 Sw(T("Melee reach ping", "Aviso de alcance cuerpo a cuerpo"), Settings.ReachPing),
                 Sw(T("Sounds for ailments you put on enemies", "Sonidos de las alteraciones que causas a los enemigos"), Settings.EnemyStateSounds),

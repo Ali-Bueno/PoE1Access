@@ -29,6 +29,12 @@ public class PoE1AccessSettings : ISettings
 
     // A short tip the first time you meet a game mechanic (a town, a trial, the Labyrinth...).
     public ToggleNode MechanicTips { get; set; } = new ToggleNode(true);
+    // What the characters say as they are voiced (your character, NPCs, bosses), read from the
+    // chat (Chat.cs): 0 automatic (on unless the game is in English, whose players hear the
+    // voice), 1 on, 2 off.
+    public RangeNode<int> ReadCharacterLines { get; set; } = new RangeNode<int>(0, 0, 2);
+    // A new line in the game's quest tracker (the next step of a quest), as it appears.
+    public ToggleNode QuestObjectives { get; set; } = new ToggleNode(true);
 
     // Maps and speed (Atlas.cs, Mapping.cs).
     public ToggleNode FollowLootFilter { get; set; } = new ToggleNode(true);

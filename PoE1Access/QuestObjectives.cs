@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static PoE1Access.Loc;
 
 namespace PoE1Access;
 
@@ -13,6 +14,27 @@ namespace PoE1Access;
 public partial class PoE1AccessCore
 {
     private string _objectivesLogged = "";
+    private HashSet<string> _objectivesKnown;
+    private long _nextObjectivesMs;
+
+    // A line new in the quest tracker (a quest's next step, a hint the game gives there) is said
+    // once a session; what the tracker shows when first read is not.
+    private void PollQuestObjectives(long now, bool uiBusy)
+    {
+        if (now < _nextObjectivesMs) return;
+        _nextObjectivesMs = now + 1000;
+        if (!Settings.QuestObjectives.Value || uiBusy) return;
+        var list = QuestObjectives();
+        if (list.Count == 0) return;
+        if (_objectivesKnown == null) { _objectivesKnown = new HashSet<string>(list.Select(CleanText), StringComparer.Ordinal); return; }
+        foreach (string raw in list)
+        {
+            string t = CleanText(raw);
+            if (t.Length == 0 || !_objectivesKnown.Add(t)) continue;
+            PluginLog.Write("Quest objective new: " + t);
+            SayNews(News.Quest, T($"Quest: {t}", $"Misión: {t}"), false);
+        }
+    }
 
     private List<string> QuestObjectives()
     {

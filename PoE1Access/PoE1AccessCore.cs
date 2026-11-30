@@ -467,6 +467,8 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             Guard("resources", () => PollResources(now));
             Guard("player alerts", () => PollPlayerAlerts(now));
             Guard("dialogue", () => PollDialogue(now));
+            Guard("chat", () => PollChat(now));
+            Guard("quest objectives", () => PollQuestObjectives(now, uiBusy));
             Guard("fates", () => PollFates(now));
             Guard("mechanic tips", () => PollMechanicTips(now, uiBusy || _bindingMode || MenuOpen));
             Guard("tutorials", () => PollAutoTutorial(now, uiBusy));
@@ -1751,6 +1753,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
     private const int FocusScanMaxElements = 6000;
     private long _focusCapLoggedMs, _panelsChangedMs;
     private readonly Dictionary<string, long> _gameMessageSaid = new Dictionary<string, long>();
+    private readonly HashSet<string> _newTextLogged = new HashSet<string>(StringComparer.Ordinal);
     private const int TabSelectedValue = 0x100;
 
     private void PollFocus(long now)
@@ -1844,6 +1847,13 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             foreach (var x in texts)
             {
                 string p = elements[x.Key].Path;
+                // Temporary (30 Nov 2026): any other new sentence while no panel is open is
+                // logged, to find where the game shows its hints to new players (a gem in a
+                // chest was missed in the Twilight Strand).
+                if (p.StartsWith("root/") && p.Count(c => c == '/') != 4 && x.Text.Split(' ').Length >= 3 &&
+                    (_openPanels == null || _openPanels.Count == 0) && _newTextLogged.Add(x.Text) && _newTextLogged.Count < 300 &&
+                    (_chatLines == null || !_chatLines.Contains(x.Text)))
+                    PluginLog.Write("New text: [" + p + "] " + x.Text);
                 if (!p.StartsWith("root/") || p.Count(c => c == '/') != 4 || x.Text.Split(' ').Length < 3) continue;
                 if (!(x.Text.EndsWith(".") || x.Text.EndsWith("!") || x.Text.EndsWith("?"))) continue;   // a sentence, not a label
                 if (_gameMessageSaid.TryGetValue(x.Text, out long at) && now - at < 3000) continue;

@@ -67,6 +67,12 @@ public partial class PoE1AccessCore
                 Sw(T("Describe areas on arrival", "Describir las áreas al llegar"), Settings.DescribeAreas),
                 Sw(T("Tutorials start as you meet each part of the game", "Los tutoriales empiezan al encontrar cada parte del juego"), Settings.AutoTutorials),
                 Sw(T("Tips about new game mechanics", "Consejos sobre mecánicas nuevas del juego"), Settings.MechanicTips),
+                new MenuItem
+                {
+                    Label = T("Read what the characters say", "Leer lo que dicen los personajes"), Range = Settings.ReadCharacterLines, Step = 1,
+                    Words = CharacterLinesWords,
+                },
+                Sw(T("Say new quest objectives as they appear", "Decir los objetivos de misión nuevos cuando aparecen"), Settings.QuestObjectives),
                 Sw(T("Loot follows the game's loot filter", "El botín sigue el filtro de botín del juego"), Settings.FollowLootFilter),
                 Sw(T("Explore mode: guiding to unexplored ground goes on to the next", "Modo exploración: la guía al terreno sin explorar sigue al siguiente"), Settings.ExploreMode),
                 Sw(T("Warn about dangerous map mods", "Avisar de modificadores de mapa peligrosos"), Settings.MapModWarnings),

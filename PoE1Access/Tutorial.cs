@@ -78,8 +78,8 @@ public partial class PoE1AccessCore
                   "Mantén L3 y empuja el stick derecho a la izquierda o a la derecha para recorrer las cosas de ese tipo, la más cercana primero. Cada una dice a qué distancia y en qué dirección está, y su lugar en la lista, como 2 de 5."),
                 T("Tap L3 to hear where the thing you chose is now, after you have moved.",
                   "Toca L3 para oír dónde está ahora lo que elegiste, después de moverte."),
-                T("Exits stay listed once you have seen them, even on your other characters. Unexplored ground that leads to a new exit, something for your quest or the Trial of Ascendancy has a kind of its own, Unexplored, leading somewhere, and says where it leads.",
-                  "Las salidas siguen en la lista una vez que las has visto, incluso con tus otros personajes. El terreno sin explorar que lleva a una salida nueva, a algo para tu misión o a la Prueba de Ascendencia tiene su propio tipo, Sin explorar, con destino, y dice adónde lleva."),
+                T("Exits stay listed once you have seen them, even on your other characters. Unexplored ground says when it leads to a new exit, or to something for your quest.",
+                  "Las salidas siguen en la lista una vez que las has visto, incluso con tus otros personajes. El terreno sin explorar dice cuándo lleva a una salida nueva o a algo para tu misión."),
             },
             Practice = new[]
             {

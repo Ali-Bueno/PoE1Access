@@ -161,6 +161,15 @@ town, a waypoint, a trial's traps, the way to the Labyrinth...), a short tip say
 once for all your characters (app\mechanics-seen.txt). Turn the tips off with "Tips about new
 game mechanics" in the Speech submenu.
 
+WHAT THE CHARACTERS SAY AND YOUR QUEST'S NEXT STEP
+The lines your character, the NPCs and the bosses speak aloud are also written in the game's
+chat; the mod reads them as they appear ("djain: I have never seen a place like this."). Other
+players' global, trade, party and guild chat and whispers are not read. "Read what the
+characters say" in the Speech submenu is automatic at first: on unless the game is in English,
+since you already understand the voice then; move right to set it always on or off.
+A new line in the game's quest tracker (the next step of a quest) is said as it appears, as
+"Quest: ..."; turn this off with "Say new quest objectives as they appear".
+
 TRIALS OF ASCENDANCY AND THE LABYRINTH (NOT TESTED YET)
 Traps have a scanner kind of their own, Traps, and a trap ticks from its side (a quick metallic
 double tick) when you are about to walk into it: close, where the left stick points, or right

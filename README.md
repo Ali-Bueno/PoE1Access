@@ -42,7 +42,9 @@ memory. The mod only reads: it never changes the game and never presses anything
   "Cursed: Temporal Chains"), frenzy, power and endurance charges as they change, a boss's life
   as it falls past 75, 50, 25 and 10 percent and when it is defeated, and each level up.
 - **Speech:** enemies coming into view with their direction, the targeted enemy, life, mana and
-  energy shield as they fall past 75, 50 and 25 percent, your level and experience.
+  energy shield as they fall past 75, 50 and 25 percent, your level and experience, the lines
+  your character, the NPCs and bosses speak (from the chat; on by default unless the game is in
+  English) and each new step in the game's quest tracker.
 
 **Your own sound pack:** a `sounds` folder you make beside `PoE1Access.exe` gives loot, chests
 and the stash sounds of your own: loops

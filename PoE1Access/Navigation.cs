@@ -1340,15 +1340,32 @@ internal sealed partial class Navigator
     private bool HiddenQuest(Entity e) =>
         !ExitSeen(Try(() => e.GridPosNum, Vector2.Zero)) && !_knownPlaces.Contains(AreaKey(), "quest", NameOf(e, _ => null));
 
+    // A trial's door, plaque and lever, kept for this visit once the game has sent them, so they
+    // stay listed (with their last state) after you walk out of the game's range; they were easy
+    // to lose (30 Nov 2026).
+    private readonly Dictionary<long, (Vector2 Pos, string Label)> _trialSpots = new Dictionary<long, (Vector2, string)>();
+    private long _trialSpotsArea;
+
     private void RememberExits(long now)
     {
         if (now < _nextExitMemoryMs) return;
         _nextExitMemoryMs = now + 500;
         var d = AreaExits();
         string area = AreaKey();
+        long areaHash = Try(() => (long)_gc.Area.CurrentArea.Hash, 0L);
+        if (areaHash != _trialSpotsArea) { _trialSpotsArea = areaHash; _trialSpots.Clear(); }
         foreach (Entity e in Entities())
         {
             EntityType t = Try(() => e.Type, EntityType.Error);
+            var lk = LabObject(e);
+            // The Locked Door in the way is not one of the labyrinth's own objects, but belongs with them.
+            bool lockedDoor = (Try(() => e.RenderName, "") ?? "").IndexOf("Locked Door", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (lk == LabKind.Door || lk == LabKind.Plaque || lk == LabKind.Lever || lockedDoor)
+            {
+                long tid = Try(() => (long)e.Id, 0L);
+                Vector2 tg = Try(() => e.GridPosNum, Vector2.Zero);
+                if (tid != 0 && tg != Vector2.Zero) _trialSpots[tid] = (tg, Describe(e, null));
+            }
             if (t != EntityType.AreaTransition)
             {
                 // A quest thing seen: known in this area from now on, on every character.
@@ -1575,6 +1592,13 @@ internal sealed partial class Navigator
         if (cat == Cat.Exits) list = list.Where(e => !HiddenExit(e));
         if (cat == Cat.Quest) list = list.Where(e => !HiddenQuest(e));
         var items = list.Select(Of).ToList();
+        if (cat == Cat.Objects)
+        {
+            // A trial's door, plaque and lever seen this visit and now out of the game's range.
+            var liveObjects = new HashSet<long>(items.Where(s => s.E != null).Select(s => Try(() => (long)s.E.Id, 0L)));
+            foreach (var kv in _trialSpots)
+                if (!liveObjects.Contains(kv.Key)) items.Add(new ScanItem { Pos = kv.Value.Pos, Label = kv.Value.Label, Cat = Cat.Objects });
+        }
         if (cat == Cat.Exits)
         {
             // Exits seen earlier in this area and now out of the game's range.
@@ -1670,11 +1694,10 @@ internal sealed partial class Navigator
         // A trial's door or plaque standing on ground you have not seen: "leads to the Trial of
         // Ascendancy", as for exits and your quest (asked for 29 Nov 2026).
         var newTrial = new List<int>();
-        foreach (Entity e in Entities())
+        var trialPlaces = Entities().Where(e => LabObject(e) is LabKind.Door or LabKind.Plaque).Select(e => Try(() => e.GridPosNum, Vector2.Zero))
+            .Concat(_trialSpots.Values.Select(v => v.Pos)).ToList();
+        foreach (Vector2 tp in trialPlaces)
         {
-            var lk = LabObject(e);
-            if (lk != LabKind.Door && lk != LabKind.Plaque) continue;
-            Vector2 tp = Try(() => e.GridPosNum, Vector2.Zero);
             if (tp == Vector2.Zero) continue;
             var c = NearestPassable((int)tp.X, (int)tp.Y, 8);
             if (c == null) continue;

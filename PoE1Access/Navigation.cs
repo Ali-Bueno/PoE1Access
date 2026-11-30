@@ -504,10 +504,11 @@ internal sealed partial class Navigator
                     int n = grp.Count();
                     // What makes a magic, rare or boss enemy different, as under its life bar.
                     string mods = grp.Key.Rarity != MonsterRarity.White ? MonsterMods(grp.First().E) : "";
-                    parts.Add(grp.Key.Name + (n > 1 ? ", " + n : "") + rar + dir + (mods.Length > 0 ? ": " + mods : ""));
+                    string rev = ReviverAlerts && IsReviver(grp.First().E) ? T(", reviver", ", resucitador") : "";
+                    parts.Add(grp.Key.Name + (n > 1 ? ", " + n : "") + rar + rev + dir + (mods.Length > 0 ? ": " + mods : ""));
                     if (parts.Count >= 4) break;
                 }
-                bool strong = fresh.Any(x => x.Rarity == MonsterRarity.Rare || x.Rarity == MonsterRarity.Unique);
+                bool strong = fresh.Any(x => x.Rarity == MonsterRarity.Rare || x.Rarity == MonsterRarity.Unique || ReviverAlerts && IsReviver(x.E));
                 Tell(PoE1Access.News.EnemyNames, string.Join(". ", parts), strong, false);
             }
         }
@@ -515,6 +516,7 @@ internal sealed partial class Navigator
         TickReach(near.Select(x => (x.E, x.G)).ToList(), p);
         TickDodge(near.Select(x => (x.E, x.Id, x.G, x.Dist, x.Rarity)).ToList(), p, now);
         TickEnemyStates(near.Select(x => (x.E, x.Id, x.G, x.Dist, x.Rarity)).ToList(), p, now);
+        TickRevivers(near.Select(x => (x.E, x.Id, x.G, x.Dist, x.Rarity)).ToList(), p, now);
 
 
         if (!EnemySounds) return;
@@ -526,11 +528,13 @@ internal sealed partial class Navigator
         // 100 ms apart and the most overdue goes first; loudness stays the same (nearness is the
         // tempo); pan follows the side of the screen at up to 0.9; only enemies below you are
         // lowered in pitch, to 0.8 at the bottom edge.
-        int Rank(MonsterRarity r) => r == MonsterRarity.Unique ? 0 : r == MonsterRarity.Rare || r == MonsterRarity.Magic ? 1 : 2;
+        // A reviver (Revivers.cs) is heard right after a boss, and behind walls too.
+        int Rank(MonsterRarity r) => r == MonsterRarity.Unique ? 0 : r == MonsterRarity.Rare || r == MonsterRarity.Magic ? 2 : 3;
+        bool Rev(Entity e) => ReviverAlerts && IsReviver(e);
         var streams = near
-            .Where(x => InSight(p, x.G))   // behind a wall: silent, uniques too
+            .Where(x => InSight(p, x.G) || Rev(x.E))   // behind a wall: silent, uniques too
             .Where(x => !(TargetTone && _audio.LoopPlaying && x.Id == _toneId))   // the target has its tone
-            .OrderBy(x => Rank(x.Rarity)).ThenBy(x => x.Dist)
+            .OrderBy(x => x.Rarity == MonsterRarity.Unique ? 0 : Rev(x.E) ? 1 : Rank(x.Rarity)).ThenBy(x => x.Dist)
             .Take(EnemyVoices).ToList();
         if (streams.Count == 0 || now - _lastEnemyCueMs < 100) return;
 
@@ -552,7 +556,8 @@ internal sealed partial class Navigator
             pitch = (float)(Math.Round(pitch * 20) / 20);   // steps of 0.05, so the cues cache well
         }
         var rarity = it.Rarity;
-        _audio.Play("enemy:" + rarity + ":" + pan + ":" + pitch, () => Synth.Growl(rarity, pan, pitch), EnemyVolume?.Invoke() ?? 0.7f);
+        if (Rev(it.E)) _audio.Play("reviver:" + pan + ":" + pitch, () => Synth.ReviverCall(pan, pitch), EnemyVolume?.Invoke() ?? 0.7f);
+        else _audio.Play("enemy:" + rarity + ":" + pan + ":" + pitch, () => Synth.Growl(rarity, pan, pitch), EnemyVolume?.Invoke() ?? 0.7f);
         float nearness = Math.Min(1f, it.Dist / EnemyCells);
         _enemyNextMs[it.Id] = now + 150 + (long)(450 * nearness);
         _lastEnemyCueMs = now;
@@ -1617,6 +1622,13 @@ internal sealed partial class Navigator
             foreach (var kv in _trialSpots)
                 if (!liveObjects.Contains(kv.Key)) items.Add(new ScanItem { Pos = kv.Value.Pos, Label = kv.Value.Label, Cat = Cat.Trial });
         }
+        if (cat == Cat.Enemies && ReviverAlerts)
+        {
+            // Revivers first (they bring the pack back), and those that ran out of view where you last saw them.
+            var listed = new HashSet<long>(items.Where(s => s.E != null).Select(s => Try(() => (long)s.E.Id, 0L)));
+            items.AddRange(ReviversOutOfView(listed).ToList());
+            return items.OrderBy(s => s.E == null || IsReviver(s.E) ? 0 : 1).ThenBy(s => (PosOf(s) - p).LengthSquared()).Take(40).ToList();
+        }
         if (cat == Cat.Exits)
         {
             // Exits seen earlier in this area and now out of the game's range.
@@ -1956,6 +1968,7 @@ internal sealed partial class Navigator
                     MonsterRarity.Unique => T($"boss {name}", $"jefe {name}"),
                     _ => name,
                 };
+                if (ReviversNamed && IsReviver(e)) rar += T(", reviver", ", resucitador");
                 string mm = e.Rarity != MonsterRarity.White ? MonsterMods(e) : "";
                 return mm.Length > 0 ? rar + ": " + mm : rar;
             }

@@ -681,6 +681,29 @@ internal static class Synth
         return b;
     }
 
+    // Reviver: a hollow rising call, two soft notes a minor third apart (440 then 523 Hz) with a
+    // breathy edge, unlike the growls, so a monster that raises the dead stands out in a pack.
+    public static float[] ReviverCall(float pan, float pitch)
+    {
+        var b = Buffer(0.22);
+        var g = Gains(pan);
+        var rnd = new Random(7);
+        int n = b.Length / 2, half = n / 2;
+        double phase = 0, lp = 0;
+        for (int i = 0; i < n; i++)
+        {
+            bool second = i >= half;
+            int k = second ? i - half : i;
+            double t = (double)k / SR, f = (second ? 523 : 440) * pitch;
+            phase += 2 * Math.PI * f / SR;
+            double env = Math.Min(1, t / 0.008) * Math.Exp(-t / 0.06);
+            lp += 0.15 * ((rnd.NextDouble() * 2 - 1) - lp);
+            double v = Math.Sin(phase) * 0.55 + Math.Sin(3 * phase) * 0.12 + lp * 0.35;
+            Put(b, i, (float)(v * env * 0.55), g);
+        }
+        return b;
+    }
+
     // Target down: the enemy you were on has died; a short fall from 700 to 220 Hz.
     public static float[] TargetDown(float pan)
     {

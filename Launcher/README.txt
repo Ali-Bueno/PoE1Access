@@ -59,8 +59,13 @@ ones brighter and faster, bosses lower and slower. When the target moves to anot
 the same kind the hum just slides across; two quick blips play only when it lands on something
 that matters: a magic, rare or boss enemy, a different kind of monster, or the first target
 after a pause. Its name is said, with its life when hurt. The mod never picks the target: the
-game does, and the hum follows it. Settings: EnemySounds, EnemyVolume, AnnounceEnemies,
-EnemyDirections, TargetTone, CrosshairBeep, AnnounceTarget.
+game does, and the hum follows it. Monsters that raise the dead (revivers, like some in the
+prison) are named "reviver", make a hollow rising two-note call instead of a growl, are always
+among the enemies you hear (right after a boss, and behind walls too), and "reviving" is said
+from their side the moment they start to raise the dead. They come first in the scanner's
+Enemies, and one that runs out of view stays listed for 30 seconds where you last saw it
+("Brittle Cleric, reviver, last seen"). Settings: EnemySounds, EnemyVolume, AnnounceEnemies,
+EnemyDirections, TargetTone, ReviverAlerts, CrosshairBeep, AnnounceTarget.
 
 WARNING
 This is an unofficial tool. It reads the game's memory through Exile API, but never changes it

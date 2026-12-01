@@ -1961,6 +1961,13 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
     private void AnnounceFocus(long addr, Element e, string path, string kind, string lead = "")
     {
         _lastFocusEventMs = _clock.ElapsedMilliseconds;
+        // The Trade Market is read from the game's gamepad focus (Trade.cs): its own focus flags
+        // would say the same control twice ("Pseudo", then "Stat Filters button").
+        if (Try(() => MarketPage(e), null) != null)
+        {
+            PluginLog.Write(kind + " in the Trade Market left to its own reader: [" + path + "]");
+            return;
+        }
         _lastFocusAddr = addr;
         _lastFocusElement = e;
         // Inside a trade screen: the exchange, a market listing, the price menu (Trade.cs).

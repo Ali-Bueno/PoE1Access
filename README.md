@@ -19,6 +19,10 @@ memory. The mod only reads: it never changes the game and never presses anything
   mod works with the game in any of its languages.
 - **Inventory and equipment:** each item with its mods, gem and currency descriptions; every
   equipment slot, including empty ones; what you pick up, place and equip.
+- **Trade:** the Currency Exchange (what you give and get, the market rate, others' listed rates,
+  your orders, and each currency in the picker with how many you have), the market search's
+  listings (item, price, when listed, then the item's lines), the merchant panel and price notes
+  ("Asking 5 Chaos Orb"), and the price menu's amount. Not tested in the game yet.
 - **Character sheet and skills panel:** every stat, stepped through one by one.
 - **Passive tree:** each node's type, state, what it does, how many points away it is, and the
   nodes linked to it with their direction on screen.

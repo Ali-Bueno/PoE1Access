@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -440,6 +440,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             NoteSlow("escape", t0); t0 = _clock.ElapsedMilliseconds;
             if (Settings.AnnouncePanels.Value) PollPanels(now);
             NoteSlow("panels", t0); t0 = _clock.ElapsedMilliseconds;
+            Guard("trade", () => PollTrade(now));
             if (Settings.ReadFocus.Value) PollFocus(now);
             NoteSlow("focus", t0); t0 = _clock.ElapsedMilliseconds;
             if (Settings.ReadOnHover.Value) PollHover(now);
@@ -448,7 +449,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
 
             // Navigation: silent while a panel, window or menu is open.
             bool uiBusy = _escWasOpen ||
-                          (_openPanels != null && _openPanels.Count > 0) ||
+                          (_openPanels != null && _openPanels.Count > 0) || TradeOpen ||
                           now - _lastFocusEventMs < 1500 ||
                           now - _lastHoverTextMs < 600;
             if (uiBusy != _lastUiBusy)
@@ -1961,7 +1962,9 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
         _lastFocusEventMs = _clock.ElapsedMilliseconds;
         _lastFocusAddr = addr;
         _lastFocusElement = e;
-        string text = kind == "Highlight" ? DescribeHighlighted(e) : DescribeFocused(e);
+        // Inside a trade screen: the exchange, a market listing, the price menu (Trade.cs).
+        string text = Try(() => TradeFocusText(e), "");
+        if (text.Length == 0) text = kind == "Highlight" ? DescribeHighlighted(e) : DescribeFocused(e);
         if (text.Length == 0 && lead.Length == 0) text = Try(() => UnreadSelection(e, path), "");
 
         _focusRow = FindRow(e);
@@ -2314,6 +2317,11 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             if (!string.IsNullOrEmpty(passive)) return passive;
         }
 
+        if (hoverOk)
+        {
+            string trade = Try(() => TradeFocusText(hover), "");
+            if (trade.Length > 0) return trade;
+        }
         if (type == ElementType.InventoryItem && Settings.ItemsFromComponents.Value)
         {
             string item = Guard("item", () => DescribeInventoryFocus(hover));

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -172,6 +172,7 @@ public partial class PoE1AccessCore
 
     private void SayPriceAgain()
     {
+        if (SayTradeAgain()) return;   // the exchange or a market listing (Trade.cs)
         if (!PurchaseOpen()) { Say(T("No vendor window open", "No hay ventana de vendedor abierta"), true); return; }
         Say(_priceText.Length > 0 ? _priceText : T("No price found for this item", "No se encontró precio para este objeto"), true);
     }

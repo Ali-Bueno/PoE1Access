@@ -351,6 +351,25 @@ passive refunds and the Currency Exchange.
 The price is read from the screen, and this has not been tried in the game yet: when no price
 is found, the mod writes what it saw to its log ("Vendor price not found").
 
+TRADE: THE CURRENCY EXCHANGE, THE MARKET AND THE MERCHANT
+Not tested in the game yet. Each trade window is written to the log as it opens ("Trade panel
+open"), so one that still says nothing can be found: please send the log.
+- Currency Exchange: as it opens, the currency you give, the one you get and the market rate,
+  with your open orders and completed orders waiting to be collected ("Give Chaos Orb, get Divine
+  Orb, market rate 150 Chaos Orb for 1 Divine Orb, 1 open orders"). In the currency picker, each
+  currency with how many you have ("Divine Orb, you have 3, 4 of 40"). Each of your orders says
+  what it offers and wants and whether it is completed, cancelled or waiting. The amount boxes
+  and the ratio are read as you select them. Hold L3 + right stick up: all of it again, with the
+  best rates other players have listed ("150 for 1, 12 listed").
+- Market search results: each listing says its item, its price, whether the price is fixed, when
+  it was listed, and its place in the list ("Rare Grim Bane, Iron Hat, 5 Chaos Orb, fixed price,
+  listed 2 hours ago, 3 of 20"). Tap L3 for the item's lines, as in the inventory. Hold L3 + right
+  stick up: the price again. The search's filters are read like any other menu.
+- Merchant panel and stash tabs: an item with a price on it says it after its name ("Asking 5
+  Chaos Orb, fixed price").
+- Setting a price: the amount box is read as you select it; the dropdowns are read like any
+  other menu.
+
 TOOLTIPS IN MENUS
 
 A selected button is said with the word button and its place among the buttons beside it:

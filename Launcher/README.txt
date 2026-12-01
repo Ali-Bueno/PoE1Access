@@ -361,7 +361,10 @@ open"), so one that still says nothing can be found: please send the log.
   what it offers and wants and whether it is completed, cancelled or waiting. The amount boxes
   and the ratio are read as you select them. Hold L3 + right stick up: all of it again, with the
   best rates other players have listed ("150 for 1, 12 listed").
-- Market search results: each listing says its item, its price, whether the price is fixed, when
+- The Trade Market (from the game menu's market panel): its search and ignore list are NOT read
+  yet. This screen keeps its selection in a way the mod has not found (checked 1 Dec 2026), so
+  only "Trade Market open" and its controls are said.
+- Market search results, once the Trade Market is read: each listing says its item, its price, whether the price is fixed, when
   it was listed, and its place in the list ("Rare Grim Bane, Iron Hat, 5 Chaos Orb, fixed price,
   listed 2 hours ago, 3 of 20"). Tap L3 for the item's lines, as in the inventory. Hold L3 + right
   stick up: the price again. The search's filters are read like any other menu.

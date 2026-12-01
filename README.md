@@ -19,7 +19,7 @@ memory. The mod only reads: it never changes the game and never presses anything
   mod works with the game in any of its languages.
 - **Inventory and equipment:** each item with its mods, gem and currency descriptions; every
   equipment slot, including empty ones; what you pick up, place and equip.
-- **Trade:** the Currency Exchange (what you give and get, the market rate, others' listed rates,
+- **Trade:** (the Trade Market's search screen is not read yet) the Currency Exchange (what you give and get, the market rate, others' listed rates,
   your orders, and each currency in the picker with how many you have), the market search's
   listings (item, price, when listed, then the item's lines), the merchant panel and price notes
   ("Asking 5 Chaos Orb"), and the price menu's amount. Not tested in the game yet.

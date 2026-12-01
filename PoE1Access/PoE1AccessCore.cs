@@ -449,7 +449,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
 
             // Navigation: silent while a panel, window or menu is open.
             bool uiBusy = _escWasOpen ||
-                          (_openPanels != null && _openPanels.Count > 0) || TradeOpen ||
+                          (_openPanels != null && _openPanels.Count > 0) ||
                           now - _lastFocusEventMs < 1500 ||
                           now - _lastHoverTextMs < 600;
             if (uiBusy != _lastUiBusy)

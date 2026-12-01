@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -48,7 +48,7 @@ public partial class PoE1AccessCore
     private void PollTrade(long now)
     {
         if (now < _nextTradePollMs) return;
-        _nextTradePollMs = now + 400;
+        _nextTradePollMs = now + 1000;
         var ui = TradeUi();
         if (ui == null) return;
 
@@ -69,7 +69,11 @@ public partial class PoE1AccessCore
             {
                 PluginLog.Write("Trade panel open: " + key + " at " + e.Address.ToString("X") +
                                 " children=" + Try(() => e.ChildCount, -1L));
-                string say = Try(() => TradeOpening(key), "");
+                // ExileApi's pointers to these panels can be wrong on this game version: one read
+                // as "shown" with no window open (1 Dec 2026), which said "Market results" and kept
+                // navigation paused. So a trade panel is spoken of only while the game shows a
+                // window with a title.
+                string say = _openPanels != null && _openPanels.Count > 0 ? Try(() => TradeOpening(key), "") : "";
                 if (say.Length > 0) Say(say, false);
             }
             else if (!shown && _tradeOpen.Remove(key))

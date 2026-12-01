@@ -216,6 +216,9 @@ public partial class PoE1AccessCore
         if (!opening) MenuMoved();
         // On opening, after "Trade Market open" rather than over it.
         if (text.Length > 0) Say(text, !opening);
+        // Its tooltip or explanation, if the game shows one (TooltipCatcher.cs).
+        _lastFocusText = text;
+        if (!opening) TooltipAnchor(f, text);
     }
 
     // What the control says: its own words, else its neighbours' (a label beside a box), and for

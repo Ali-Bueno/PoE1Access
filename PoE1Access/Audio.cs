@@ -733,12 +733,14 @@ internal static class Synth
         for (int i = 0; i < n; i++)
         {
             double t = (double)i / SR;
-            double env = Math.Min(1, t / 0.003) * Math.Exp(-t / 0.035);
-            lp += ((rnd.NextDouble() * 2 - 1) - lp) * 0.08;
-            double v = Math.Sin(2 * Math.PI * (150 - 40 * t / 0.11) * t) * 0.8 + lp * 0.5;
-            Put(b, i, (float)(v * env * 0.6), g);
+            double env = Math.Min(1, t / 0.002) * Math.Exp(-t / 0.045);
+            lp += ((rnd.NextDouble() * 2 - 1) - lp) * 0.15;
+            // A firm low knock: two body tones and a short burst of noise for the impact.
+            double v = Math.Sin(2 * Math.PI * (190 - 60 * t / 0.11) * t) * 0.9 +
+                       Math.Sin(2 * Math.PI * 95 * t) * 0.5 + lp * (t < 0.012 ? 1.2 : 0.3);
+            Put(b, i, (float)(v * env), g);
         }
-        return b;
+        return Normalize(b, 0.95f);
     }
 
     public static float[] TargetDown(float pan)

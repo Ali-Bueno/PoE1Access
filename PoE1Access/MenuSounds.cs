@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 
 namespace PoE1Access;
@@ -14,7 +14,7 @@ namespace PoE1Access;
 public partial class PoE1AccessCore
 {
     private long _menuPressMs = -1, _menuMovedMs;
-    private bool _menuStickOut;
+    private bool _menuStickOut, _menuRightOut;
 
     /// <summary>The selection moved to something new: the tick.</summary>
     private void MenuMoved()
@@ -31,6 +31,16 @@ public partial class PoE1AccessCore
         bool finder = _openPanels != null && (_openPanels.Any(t => IsGameWord(t, PassivesTitle)) || Try(AtlasOpen, false));
         if (!window || finder || MenuOpen) { _menuPressMs = -1; _menuStickOut = Try(() => _pad.LeftStick.Length() > 0.6f, false); return; }
 
+        // The right stick pushed (the game's "Show Help"): whatever text appears next is read
+        // as the selection's tooltip.
+        bool rightOut = Try(() => _pad.RightStick.Length() > 0.6f, false);
+        if (rightOut && !_menuRightOut)
+        {
+            long anchor = _marketIn ? _marketFocus : _lastFocusAddr;
+            if (anchor != 0) { _tipAnchorAddr = 0; TooltipAnchor(anchor, _lastFocusText); PluginLog.Write("Help asked: looking for new text"); }
+        }
+        _menuRightOut = rightOut;
+
         bool stickOut = Try(() => _pad.LeftStick.Length() > 0.6f, false);
         bool pressed = Try(() => _pad.DPadPressed, 0) != 0 || (stickOut && !_menuStickOut);
         _menuStickOut = stickOut;
@@ -41,7 +51,9 @@ public partial class PoE1AccessCore
             if (_menuMovedMs < _menuPressMs)
             {
                 PluginLog.Write("Menu edge: nothing moved");
-                _audio.Play("menu:edge", Synth.MenuEdge, 0.6f);
+                // Full volume, not lowered under speech (a menu nearly always speaks): it was
+                // too quiet to hear at 0.6 under ducking (1 Dec 2026).
+                _audio.PlayPriority("menu:edge", Synth.MenuEdge, 1f, 0);
             }
             _menuPressMs = -1;
         }

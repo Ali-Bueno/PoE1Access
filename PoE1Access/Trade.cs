@@ -119,6 +119,23 @@ public partial class PoE1AccessCore
     private long _marketFocus;
     private long _nextMarketPollMs;
 
+    private string _marketPage = "";
+
+    /// <summary>The Trade Market page an element is in ("ETradeMarketSearchPage"), or null
+    /// when it is not in the Trade Market. `names` collects the names on the way up.</summary>
+    private string MarketPage(Element e, List<string> names = null)
+    {
+        Element cur = e;
+        for (int up = 0; up < 30 && cur != null && cur.Address != 0; up++)
+        {
+            string n = UiText.Name(Mem, cur);
+            if (n.StartsWith("ETradeMarket", StringComparison.Ordinal)) return n;
+            if (n.Length > 0) names?.Add(n);
+            cur = UiText.ParentOf(Mem, cur);
+        }
+        return null;
+    }
+
     private void PollMarketFocus(long now)
     {
         if (now < _nextMarketPollMs) return;
@@ -151,18 +168,18 @@ public partial class PoE1AccessCore
 
         // Only inside the Trade Market: other menus are read by their focus flag.
         var names = new List<string>();
-        Element cur = e;
-        bool market = false;
-        for (int up = 0; up < 30 && cur != null && cur.Address != 0; up++)
-        {
-            string n = UiText.Name(Mem, cur);
-            if (n.StartsWith("ETradeMarket", StringComparison.Ordinal)) { market = true; break; }
-            if (n.Length > 0) names.Add(n);
-            cur = UiText.ParentOf(Mem, cur);
-        }
-        if (!market) return;
+        string page = MarketPage(e, names);
+        if (page == null) return;
 
         string text = MarketFocusText(e);
+        // A tab entered: its name first ("Ignore list. 1/1 page").
+        if (page != _marketPage)
+        {
+            _marketPage = page;
+            string tab = page.Contains("IgnoreList") ? T("Ignore list tab", "Pestaña de lista de ignorados")
+                       : page.Contains("Search") ? T("Search tab", "Pestaña de búsqueda") : "";
+            if (tab.Length > 0) text = text.Length > 0 ? tab + ". " + text : tab;
+        }
         PluginLog.Write("Market focus: " + f.ToString("X") + " name=" + UiText.Name(Mem, e) + " kids=" + Try(() => e.ChildCount, -1L) +
                         " up=" + string.Join("<", names.Take(6)) + " -> \"" + text + "\"");
         _lastFocusEventMs = _clock.ElapsedMilliseconds;   // navigation stays quiet meanwhile

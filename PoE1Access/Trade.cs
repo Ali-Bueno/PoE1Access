@@ -126,7 +126,22 @@ public partial class PoE1AccessCore
         long ist = Try(() => GameController.IngameState.Address, 0L);
         if (ist == 0) return;
         long f = Try(() => Mem.Read<long>(ist + GamepadFocusOffset), 0L);
-        if (f == _marketFocus) return;
+        if (f == _marketFocus)
+        {
+            // The filter's choice changing (its list open and moving, or a choice made).
+            if (_marketDropdown != null)
+            {
+                string v = Try(() => DropdownValue(_marketDropdown), "");
+                if (v.Length > 0 && v != _marketDropdownValue)
+                {
+                    _marketDropdownValue = v;
+                    PluginLog.Write("Market choice: " + v);
+                    Say(v, true);
+                }
+            }
+            return;
+        }
+        _marketDropdown = null;
         _marketFocus = f;
         if (f < 0x10000 || f > 0x7FFF_FFFF_FFFF) return;
         Element root = UiRoot();
@@ -156,11 +171,60 @@ public partial class PoE1AccessCore
 
     // What the control says: its own words, else its neighbours' (a label beside a box), and for
     // a whole pane, how it starts.
+    private Element _marketDropdown;
+    private string _marketDropdownValue = "";
+
+    // A dropdown: an element with a "scrollbar" or "textField" child (as in the Options menu).
+    private Element FindDropdown(Element e, int depth)
+    {
+        if (e == null || depth < 0) return null;
+        var kids = Try<IList<Element>>(() => e.Children, null);
+        if (kids == null || kids.Count > 40) return null;
+        if (kids.Any(k => { string n = UiText.Name(Mem, k); return n == "scrollbar" || n == "textField"; })) return e;
+        foreach (Element k in kids)
+        {
+            if (!UiText.VisibleLocal(Mem, k)) continue;
+            Element d = FindDropdown(k, depth - 1);
+            if (d != null) return d;
+        }
+        return null;
+    }
+
+    // The choice shown (or highlighted while its list is open), with its place: "Any, 1 of 7".
+    private string DropdownValue(Element control)
+    {
+        byte[] b = TextProbe.ReadUpTo(Mem, control.Address, 0x1000);
+        if (b == null || b.Length < UiText.DropdownOpenOffset + 4) return "";
+        bool open = BitConverter.ToInt32(b, UiText.DropdownOpenOffset) == 1;
+        int index = BitConverter.ToInt32(b, open ? UiText.DropdownHighlightOffset : UiText.DropdownIndexOffset);
+        string name = "";
+        int count = 0;
+        if (index >= 0 && index < 500) name = CleanText(UiText.DropdownChoice(Mem, control.Address, index, out count));
+        if (name.Length == 0)
+        {
+            // A box you type into: its text.
+            Element field = Try(() => control.Children.FirstOrDefault(k => UiText.Name(Mem, k) == "textField"), null);
+            name = field != null ? CleanText(FirstText(field, 2, null)) : "";
+            return name.Length > 0 ? name : T("empty", "vacío");
+        }
+        return count > 0 ? name + ", " + T($"{index + 1} of {count}", $"{index + 1} de {count}") : name;
+    }
+
     private string MarketFocusText(Element e)
     {
+        string listing = Try(() => MarketListing(e), null);
+        if (!string.IsNullOrEmpty(listing)) return listing;
+        _tipLines = new List<string>();   // not a listing: L3 no longer steps through an old one
         var parts = new List<string>();
         CollectText(e, 8, parts);
         parts = parts.Where(t => !t.Equals("Loading...", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+        // A filter: its name, then its dropdown's choice ("Item Rarity, Any, 1 of 7").
+        _marketDropdown = FindDropdown(e, 4);
+        if (_marketDropdown != null)
+        {
+            _marketDropdownValue = DropdownValue(_marketDropdown);
+            if (parts.Count <= 3) return JoinSpeech(parts.Concat(new[] { _marketDropdownValue }).Where(x => x.Length > 0).ToList());
+        }
         if (parts.Count > 6)
             return JoinSpeech(new List<string> { parts[0], parts[1], parts[2],
                 T($"and {parts.Count - 3} more", $"y {parts.Count - 3} más") });
@@ -175,6 +239,75 @@ public partial class PoE1AccessCore
             p = UiText.ParentOf(Mem, p);
         }
         return Try(() => UnreadSelection(e, "market"), "");
+    }
+
+    private static Element ChildAt(Element e, params int[] path)
+    {
+        Element cur = e;
+        foreach (int i in path)
+        {
+            if (cur == null) return null;
+            cur = Try(() => cur.ChildCount > i ? cur.GetChildAtIndex(i) : null, null);
+        }
+        return cur != null && cur.Address != 0 ? cur : null;
+    }
+
+    private bool HasArt(Element e, string word, int depth = 2)
+    {
+        if (e == null) return false;
+        if (ArtPathOf(e).IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+        if (depth == 0) return false;
+        var kids = Try<IList<Element>>(() => e.Children, null);
+        return kids != null && kids.Count < 20 && kids.Any(k => HasArt(k, word, depth - 1));
+    }
+
+    // A search result (found 1 Dec 2026): the item in [0/1/1] (its name in /0, its lines in /1),
+    // the sale in [0/1/2/0], one block each: the price ("Negotiable Price:", "3x", "Regal Orb"),
+    // the fee in gold, the seller, when it was listed. Said: name, price, fee, seller, listed,
+    // place in the list; L3 then steps through the item's lines.
+    private string MarketListing(Element e)
+    {
+        Element item = ChildAt(e, 0, 1, 1), sale = ChildAt(e, 0, 1, 2, 0);
+        if (item == null || sale == null) return null;
+        var name = new List<string>();
+        CollectText(ChildAt(item, 0), 3, name);
+        if (name.Count == 0) return null;
+
+        var lines = new List<string> { JoinSpeech(name) };
+        var blocks = Try<IList<Element>>(() => sale.Children, null) ?? new List<Element>();
+        foreach (Element b in blocks)
+        {
+            var t = new List<string>();
+            CollectText(b, 6, t);
+            if (t.Count == 0) continue;
+            string line = string.Join(" ", t.Select(x => Regex.Replace(x, @"^(\d+)\s*[x×]$", "$1")));
+            if (HasArt(b, "HireFireWorkers") || HasArt(b, "Gold")) line += " " + T("gold", "oro");
+            lines.Add(line);
+        }
+        Element parent = UiText.ParentOf(Mem, e);
+        var siblings = parent != null ? Try<IList<Element>>(() => parent.Children, null) : null;
+        if (siblings != null)
+        {
+            int index = siblings.ToList().FindIndex(k => k.Address == e.Address);
+            int count = siblings.Count(k => UiText.VisibleLocal(Mem, k));
+            if (index >= 0) lines.Add(T($"{index + 1} of {count}", $"{index + 1} de {count}"));
+        }
+
+        // The item's lines, with "Requires" joined to what follows it.
+        var raw = new List<string>();
+        CollectText(ChildAt(item, 1), 12, raw);
+        var mods = new List<string>();
+        for (int i = 0; i < raw.Count; i++)
+        {
+            if (i + 1 < raw.Count && !raw[i].Any(char.IsDigit) && raw[i].Split(' ').Length == 1 && !raw[i].EndsWith(".")) { mods.Add(raw[i] + " " + raw[i + 1]); i++; }
+            else mods.Add(raw[i]);
+        }
+        _tipLines = new List<string>(lines);
+        _tipLines.AddRange(mods);
+        _tipIndex = 0;
+        _tipItemAddr = 0;
+        _tipItem = null;
+        return JoinSpeech(lines);
     }
 
     // ---- The Currency Exchange ----

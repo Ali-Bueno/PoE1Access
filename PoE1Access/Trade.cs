@@ -120,6 +120,10 @@ public partial class PoE1AccessCore
     private long _nextMarketPollMs;
 
     private string _marketPage = "";
+
+    private static string MarketTabName(string page) =>
+        page == null ? "" : page.Contains("IgnoreList") ? T("Ignore list tab", "Pestaña de lista de ignorados")
+                          : page.Contains("Search") ? T("Search tab", "Pestaña de búsqueda") : "";
     // The listing's lines, kept apart: other readers may empty the shared ones (1 Dec 2026, a
     // tap on a listing said nothing).
     private List<string> _marketTipLines = new List<string>();
@@ -148,6 +152,10 @@ public partial class PoE1AccessCore
     }
 
     private bool _marketIn;          // the controller was in the Trade Market at the last look
+    // On opening, what the controller is on is said a moment later: right away the screen is
+    // still filling in ("search, right bumper" instead of the filters) and "Trade Market open"
+    // cut it off (1 Dec 2026).
+    private long _marketOpenSayMs = -1;
     private long _nextMarketOpenCheckMs;
 
     private void PollMarketFocus(long now)
@@ -158,6 +166,23 @@ public partial class PoE1AccessCore
         if (ist == 0) return;
         long f = Try(() => Mem.Read<long>(ist + GamepadFocusOffset), 0L);
         bool changed = f != _marketFocus;
+        if (_marketOpenSayMs >= 0 && _marketIn && now >= _marketOpenSayMs)
+        {
+            _marketOpenSayMs = -1;
+            if (!changed)
+            {
+                Element now0 = Try(() => UiRoot()?.GetObject<Element>(f), null);
+                if (now0 != null)
+                {
+                    string first = MarketFocusText(now0);
+                    string tab = MarketTabName(_marketPage);
+                    if (tab.Length > 0) first = first.Length > 0 ? tab + ". " + first : tab;
+                    PluginLog.Write("Market opened on: \"" + first + "\"");
+                    _lastFocusText = first;
+                    if (first.Length > 0) Say(first, false);
+                }
+            }
+        }
         if (!changed && _marketIn)
         {
             // The filter's choice changing (its list open and moving, or a choice made).
@@ -201,13 +226,20 @@ public partial class PoE1AccessCore
         if (!changed && !opening) return;
         _marketDropdown = null;
 
+        if (opening)
+        {
+            // Said a moment later, once the screen has filled in (above).
+            _marketPage = page;
+            _marketOpenSayMs = now + 900;
+            PluginLog.Write("Market opened: " + page);
+            return;
+        }
         string text = MarketFocusText(e);
-        // A tab entered, or the market opened: the tab's name first ("Search tab. Type Filters").
+        // A tab entered: its name first ("Search tab. Type Filters").
         if (page != _marketPage)
         {
             _marketPage = page;
-            string tab = page.Contains("IgnoreList") ? T("Ignore list tab", "Pestaña de lista de ignorados")
-                       : page.Contains("Search") ? T("Search tab", "Pestaña de búsqueda") : "";
+            string tab = MarketTabName(page);
             if (tab.Length > 0) text = text.Length > 0 ? tab + ". " + text : tab;
         }
         PluginLog.Write("Market focus" + (opening ? " (opened)" : "") + ": " + f.ToString("X") + " name=" + UiText.Name(Mem, e) + " kids=" + Try(() => e.ChildCount, -1L) +

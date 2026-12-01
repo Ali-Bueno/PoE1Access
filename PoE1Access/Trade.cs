@@ -147,6 +147,9 @@ public partial class PoE1AccessCore
         return null;
     }
 
+    private bool _marketIn;          // the controller was in the Trade Market at the last look
+    private long _nextMarketOpenCheckMs;
+
     private void PollMarketFocus(long now)
     {
         if (now < _nextMarketPollMs) return;
@@ -154,7 +157,8 @@ public partial class PoE1AccessCore
         long ist = Try(() => GameController.IngameState.Address, 0L);
         if (ist == 0) return;
         long f = Try(() => Mem.Read<long>(ist + GamepadFocusOffset), 0L);
-        if (f == _marketFocus)
+        bool changed = f != _marketFocus;
+        if (!changed && _marketIn)
         {
             // The filter's choice changing (its list open and moving, or a choice made).
             if (_marketDropdown != null)
@@ -164,26 +168,41 @@ public partial class PoE1AccessCore
                 {
                     _marketDropdownValue = v;
                     PluginLog.Write("Market choice: " + v);
+                    MenuMoved();
                     Say(v, true);
                 }
             }
             return;
         }
-        _marketDropdown = null;
+        // The same control, not in the market last time: the market may just have opened on it
+        // (the game keeps its last spot), so look again now and then.
+        if (!changed)
+        {
+            if (now < _nextMarketOpenCheckMs) return;
+            _nextMarketOpenCheckMs = now + 400;
+        }
         _marketFocus = f;
-        if (f < 0x10000 || f > 0x7FFF_FFFF_FFFF) return;
-        Element root = UiRoot();
-        if (root == null) return;
-        Element e = Try(() => root.GetObject<Element>(f), null);
-        if (e == null || e.Address == 0) return;
-
+        Element e = null;
+        if (f >= 0x10000 && f <= 0x7FFF_FFFF_FFFF)
+        {
+            Element root = UiRoot();
+            e = root != null ? Try(() => root.GetObject<Element>(f), null) : null;
+        }
         // Only inside the Trade Market: other menus are read by their focus flag.
         var names = new List<string>();
-        string page = MarketPage(e, names);
-        if (page == null) return;
+        string page = e != null && e.Address != 0 && Try(() => UiText.Visible(Mem, e), false) ? MarketPage(e, names) : null;
+        if (page == null)
+        {
+            if (_marketIn) { _marketIn = false; _marketPage = ""; _marketDropdown = null; _marketTipLines = new List<string>(); }
+            return;
+        }
+        bool opening = !_marketIn;
+        _marketIn = true;
+        if (!changed && !opening) return;
+        _marketDropdown = null;
 
         string text = MarketFocusText(e);
-        // A tab entered: its name first ("Ignore list. 1/1 page").
+        // A tab entered, or the market opened: the tab's name first ("Search tab. Type Filters").
         if (page != _marketPage)
         {
             _marketPage = page;
@@ -191,10 +210,12 @@ public partial class PoE1AccessCore
                        : page.Contains("Search") ? T("Search tab", "Pestaña de búsqueda") : "";
             if (tab.Length > 0) text = text.Length > 0 ? tab + ". " + text : tab;
         }
-        PluginLog.Write("Market focus: " + f.ToString("X") + " name=" + UiText.Name(Mem, e) + " kids=" + Try(() => e.ChildCount, -1L) +
+        PluginLog.Write("Market focus" + (opening ? " (opened)" : "") + ": " + f.ToString("X") + " name=" + UiText.Name(Mem, e) + " kids=" + Try(() => e.ChildCount, -1L) +
                         " up=" + string.Join("<", names.Take(6)) + " -> \"" + text + "\"");
         _lastFocusEventMs = _clock.ElapsedMilliseconds;   // navigation stays quiet meanwhile
-        if (text.Length > 0) Say(text, true);
+        if (!opening) MenuMoved();
+        // On opening, after "Trade Market open" rather than over it.
+        if (text.Length > 0) Say(text, !opening);
     }
 
     // What the control says: its own words, else its neighbours' (a label beside a box), and for
@@ -331,13 +352,18 @@ public partial class PoE1AccessCore
             if (i + 1 < raw.Count && !raw[i].Any(char.IsDigit) && raw[i].Split(' ').Length == 1 && !raw[i].EndsWith(".")) { mods.Add(raw[i] + " " + raw[i + 1]); i++; }
             else mods.Add(raw[i]);
         }
-        _tipLines = new List<string>(lines);
-        _tipLines.AddRange(mods);
-        _marketTipLines = new List<string>(_tipLines);
+        // All of it, said at once (moving on cuts it off): the name and price, the item's lines,
+        // then the fee, seller, age and place.
+        var all = new List<string> { lines[0] };
+        if (lines.Count > 1) all.Add(lines[1]);
+        all.AddRange(mods);
+        all.AddRange(lines.Skip(2));
+        _tipLines = new List<string>(all);
+        _marketTipLines = new List<string>(all);
         _tipIndex = 0;
         _tipItemAddr = 0;
         _tipItem = null;
-        return JoinSpeech(lines);
+        return JoinSpeech(all);
     }
 
     // ---- The Currency Exchange ----

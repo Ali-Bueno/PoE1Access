@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using ExileCore.PoEMemory;
@@ -95,6 +95,7 @@ public partial class PoE1AccessCore
         _lastHoverSpoken = JoinSpeech(_dialogueOptions);   // the list as one is not said again
         string optionText = rows[idx].Text;
         int optionNo = idx + 1, optionTotal = rows.Count;
+        MenuMoved();
         Say(T($"{optionText}, {optionNo} of {optionTotal}", $"{optionText}, {optionNo} de {optionTotal}"), true);
     }
 

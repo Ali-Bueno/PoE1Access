@@ -459,6 +459,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
                 PluginLog.Write("Navigation " + (uiBusy ? "paused (menu, panel or dialogue)" : "resumed"));
             }
             HandleNavigationInput(now, uiBusy);
+            Guard("menu sounds", () => PollMenuSounds(now, uiBusy));
             _fromInput = false;
             Guard("inventory moves", () => PollInventoryMoves(now));
             Guard("sell offer", () => PollSellOffer(now));
@@ -1968,6 +1969,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             PluginLog.Write(kind + " in the Trade Market left to its own reader: [" + path + "]");
             return;
         }
+        if (kind != "Initial focus" && addr != _lastFocusAddr) MenuMoved();
         _lastFocusAddr = addr;
         _lastFocusElement = e;
         // Inside a trade screen: the exchange, a market listing, the price menu (Trade.cs).
@@ -2264,6 +2266,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             // A dialogue's options are read one at a time by PollDialogue, not as one list.
             if (IsWholeOptionList(text) || IsWorldMapText(text) || _hoverQuiet || IsFateCardText(text)) { _lastHoverSpoken = text; return; }
             _lastHoverSpoken = text;
+            MenuMoved();
             Say(text, true);
             if (_hoverGeneric) TooltipAnchor(_hoverKeyHover, text);
         }

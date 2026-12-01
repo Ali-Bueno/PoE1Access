@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SharpDX;
 using SharpDX.Multimedia;
@@ -708,6 +708,39 @@ internal static class Synth
     }
 
     // Target down: the enemy you were on has died; a short fall from 700 to 220 Hz.
+    // Menu sounds (MenuSounds.cs). Moved: a soft, short wooden tick. Edge: a dull low bump.
+    public static float[] MenuMove()
+    {
+        var b = Buffer(0.05);
+        int n = b.Length / 2;
+        var g = Gains(0f);
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / SR;
+            double env = Math.Min(1, t / 0.001) * Math.Exp(-t / 0.009);
+            Put(b, i, (float)((Math.Sin(2 * Math.PI * 1500 * t) * 0.6 + Math.Sin(2 * Math.PI * 2950 * t) * 0.2) * env * 0.45), g);
+        }
+        return b;
+    }
+
+    public static float[] MenuEdge()
+    {
+        var b = Buffer(0.11);
+        int n = b.Length / 2;
+        var g = Gains(0f);
+        var rnd = new Random(7);
+        double lp = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / SR;
+            double env = Math.Min(1, t / 0.003) * Math.Exp(-t / 0.035);
+            lp += ((rnd.NextDouble() * 2 - 1) - lp) * 0.08;
+            double v = Math.Sin(2 * Math.PI * (150 - 40 * t / 0.11) * t) * 0.8 + lp * 0.5;
+            Put(b, i, (float)(v * env * 0.6), g);
+        }
+        return b;
+    }
+
     public static float[] TargetDown(float pan)
     {
         var b = Buffer(0.16);

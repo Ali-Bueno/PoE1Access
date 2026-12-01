@@ -691,6 +691,7 @@ public partial class PoE1AccessCore
             _tipLines = new List<string> { emptyLabel };
             _tipIndex = 0;
             _tipItemAddr = 0;
+            MenuMoved();
             Say(emptyLabel, true);
             return;
         }
@@ -705,6 +706,7 @@ public partial class PoE1AccessCore
             _tipLines = new List<string> { text };
             _tipIndex = 0;
             _tipItemAddr = 0;
+            MenuMoved();
             Say(text, true);
             return;
         }

@@ -365,8 +365,9 @@ open"), so one that still says nothing can be found: please send the log.
   filters and the results. Each filter group, filter and box is said as you reach it, a filter
   with its choice ("Item Rarity, Any, 1 of 7"), and the choice again as you change it. Each
   result says its item, its price ("Negotiable Price: 3 Regal Orb"), the fee in gold, the
-  seller, when it was listed and its place in the list; tap L3 for the item's lines. Not every
-  part of this screen has been checked yet.
+  seller, when it was listed and its place in the list, all at once (moving on cuts it off); tap
+  L3 to go through it line by line. Opening the market says the tab and what the controller is
+  on. Not every part of this screen has been checked yet.
 - Market search results from ExileApi's own panel: each listing says its item, its price, whether the price is fixed, when
   it was listed, and its place in the list ("Rare Grim Bane, Iron Hat, 5 Chaos Orb, fixed price,
   listed 2 hours ago, 3 of 20"). Tap L3 for the item's lines, as in the inventory. Hold L3 + right
@@ -375,6 +376,12 @@ open"), so one that still says nothing can be found: please send the log.
   Chaos Orb, fixed price").
 - Setting a price: the amount box is read as you select it; the dropdowns are read like any
   other menu.
+
+MENU SOUNDS
+In any window or menu, a soft tick plays each time the selection moves to something new, and a
+dull bump when you press a direction and nothing moves (the end of a list). Not with the passive
+tree or Atlas open, where the D-pad drives the finders. Setting "Menu sounds" (Sounds on or off).
+Not tested in the game yet: if a bump plays although the selection moved, please send the log.
 
 TOOLTIPS IN MENUS
 

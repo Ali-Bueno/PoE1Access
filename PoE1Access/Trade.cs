@@ -108,6 +108,75 @@ public partial class PoE1AccessCore
         return "";
     }
 
+    // ---- The Trade Market (the game menu's market panel) ----
+
+    // The Trade Market keeps no focus flag on its controls: the game keeps the control the
+    // controller is on as a pointer in the in-game state, at +0x810 (found 1 Dec 2026 by watching
+    // the whole screen while moving; it switched between the filters pane and the results pane
+    // as the left stick moved). +0x818 holds that control's screen rectangle. The screen's pages
+    // are named ETradeMarketSearchPage and ETradeMarketIgnoreListPage, in any client language.
+    private const int GamepadFocusOffset = 0x810;
+    private long _marketFocus;
+    private long _nextMarketPollMs;
+
+    private void PollMarketFocus(long now)
+    {
+        if (now < _nextMarketPollMs) return;
+        _nextMarketPollMs = now + 100;
+        long ist = Try(() => GameController.IngameState.Address, 0L);
+        if (ist == 0) return;
+        long f = Try(() => Mem.Read<long>(ist + GamepadFocusOffset), 0L);
+        if (f == _marketFocus) return;
+        _marketFocus = f;
+        if (f < 0x10000 || f > 0x7FFF_FFFF_FFFF) return;
+        Element root = UiRoot();
+        if (root == null) return;
+        Element e = Try(() => root.GetObject<Element>(f), null);
+        if (e == null || e.Address == 0) return;
+
+        // Only inside the Trade Market: other menus are read by their focus flag.
+        var names = new List<string>();
+        Element cur = e;
+        bool market = false;
+        for (int up = 0; up < 30 && cur != null && cur.Address != 0; up++)
+        {
+            string n = UiText.Name(Mem, cur);
+            if (n.StartsWith("ETradeMarket", StringComparison.Ordinal)) { market = true; break; }
+            if (n.Length > 0) names.Add(n);
+            cur = UiText.ParentOf(Mem, cur);
+        }
+        if (!market) return;
+
+        string text = MarketFocusText(e);
+        PluginLog.Write("Market focus: " + f.ToString("X") + " name=" + UiText.Name(Mem, e) + " kids=" + Try(() => e.ChildCount, -1L) +
+                        " up=" + string.Join("<", names.Take(6)) + " -> \"" + text + "\"");
+        _lastFocusEventMs = _clock.ElapsedMilliseconds;   // navigation stays quiet meanwhile
+        if (text.Length > 0) Say(text, true);
+    }
+
+    // What the control says: its own words, else its neighbours' (a label beside a box), and for
+    // a whole pane, how it starts.
+    private string MarketFocusText(Element e)
+    {
+        var parts = new List<string>();
+        CollectText(e, 8, parts);
+        parts = parts.Where(t => !t.Equals("Loading...", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+        if (parts.Count > 6)
+            return JoinSpeech(new List<string> { parts[0], parts[1], parts[2],
+                T($"and {parts.Count - 3} more", $"y {parts.Count - 3} más") });
+        if (parts.Count > 0) return JoinSpeech(parts);
+        // No words of its own (a box, a switch): the label beside it.
+        Element p = UiText.ParentOf(Mem, e);
+        for (int up = 0; up < 3 && p != null && p.Address != 0; up++)
+        {
+            var near = new List<string>();
+            CollectText(p, 4, near);
+            if (near.Count > 0 && near.Count <= 4) return JoinSpeech(near);
+            p = UiText.ParentOf(Mem, p);
+        }
+        return Try(() => UnreadSelection(e, "market"), "");
+    }
+
     // ---- The Currency Exchange ----
 
     private static string BaseNameOf(ExileCore.PoEMemory.Models.BaseItemType t) =>

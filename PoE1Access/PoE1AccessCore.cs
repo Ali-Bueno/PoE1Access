@@ -441,6 +441,7 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             if (Settings.AnnouncePanels.Value) PollPanels(now);
             NoteSlow("panels", t0); t0 = _clock.ElapsedMilliseconds;
             Guard("trade", () => PollTrade(now));
+            Guard("market", () => PollMarketFocus(now));
             if (Settings.ReadFocus.Value) PollFocus(now);
             NoteSlow("focus", t0); t0 = _clock.ElapsedMilliseconds;
             if (Settings.ReadOnHover.Value) PollHover(now);

@@ -2325,6 +2325,9 @@ public partial class PoE1AccessCore : BaseSettingsPlugin<PoE1AccessSettings>
             if (!string.IsNullOrEmpty(passive)) return passive;
         }
 
+        // The Trade Market has its own reader (Trade.cs); the hover here would clear the
+        // listing's lines that L3 steps through.
+        if (hoverOk && Try(() => MarketPage(hover), null) != null) return "";
         if (hoverOk)
         {
             string trade = Try(() => TradeFocusText(hover), "");

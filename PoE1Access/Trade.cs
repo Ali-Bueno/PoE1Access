@@ -120,6 +120,17 @@ public partial class PoE1AccessCore
     private long _nextMarketPollMs;
 
     private string _marketPage = "";
+    // The listing's lines, kept apart: other readers may empty the shared ones (1 Dec 2026, a
+    // tap on a listing said nothing).
+    private List<string> _marketTipLines = new List<string>();
+
+    /// <summary>Before L3 steps through lines: the listing's, while the Trade Market has the controller on one.</summary>
+    private void RestoreMarketTip()
+    {
+        if (_marketTipLines.Count == 0 || _marketFocus == 0) return;
+        PluginLog.Write("Market lines: " + _tipLines.Count + " shared, " + _marketTipLines.Count + " kept");
+        if (_tipLines.Count == 0) { _tipLines = new List<string>(_marketTipLines); _tipIndex = 0; }
+    }
 
     /// <summary>The Trade Market page an element is in ("ETradeMarketSearchPage"), or null
     /// when it is not in the Trade Market. `names` collects the names on the way up.</summary>
@@ -232,6 +243,7 @@ public partial class PoE1AccessCore
         string listing = Try(() => MarketListing(e), null);
         if (!string.IsNullOrEmpty(listing)) return listing;
         _tipLines = new List<string>();   // not a listing: L3 no longer steps through an old one
+        _marketTipLines = new List<string>();
         var parts = new List<string>();
         CollectText(e, 8, parts);
         parts = parts.Where(t => !t.Equals("Loading...", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
@@ -321,6 +333,7 @@ public partial class PoE1AccessCore
         }
         _tipLines = new List<string>(lines);
         _tipLines.AddRange(mods);
+        _marketTipLines = new List<string>(_tipLines);
         _tipIndex = 0;
         _tipItemAddr = 0;
         _tipItem = null;

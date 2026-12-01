@@ -743,6 +743,7 @@ public partial class PoE1AccessCore
 
     private bool TooltipNext(int step)
     {
+        RestoreMarketTip();
         if (_tipLines.Count == 0) return MenuTipNext(step);
         int next = _tipIndex + step;
         if (next >= _tipLines.Count) { Say(T("End of tooltip", "Fin de la descripción"), true); return true; }
@@ -754,6 +755,7 @@ public partial class PoE1AccessCore
 
     private bool TooltipAll()
     {
+        RestoreMarketTip();
         if (_tipLines.Count == 0) return MenuTipAll();
         Say(JoinSpeech(_tipLines), true);
         return true;

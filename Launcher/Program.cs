@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -271,11 +271,7 @@ internal static class Program
         string temp = Path.Combine(AppDir, "update-extract");
         try
         {
-            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
-            {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE1Access-launcher");
-                File.WriteAllBytes(zip, http.GetByteArrayAsync(zipUrl).GetAwaiter().GetResult());
-            }
+            Download(zipUrl, zip);
             if (Directory.Exists(temp)) Directory.Delete(temp, true);
             ZipFile.ExtractToDirectory(zip, temp);
             // The zip holds one folder (PoE1Access) with PoE1Access.exe in it.
@@ -337,6 +333,57 @@ internal static class Program
             try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
             try { if (File.Exists(zip)) File.Delete(zip); } catch { }
         }
+    }
+
+    // A download, written to its file as it arrives, saying how far it has got every 20 seconds.
+    // It gives up only when nothing arrives for a minute, so a slow connection still finishes:
+    // on 1 Dec 2026 GitHub sent the 35 MB update at 42 KB a second, and the old limit of five
+    // minutes for the whole download left the launcher silent on "Please wait", then gave up.
+    private static void Download(string url, string path)
+    {
+        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE1Access-launcher");
+        using var headers = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+        using var resp = http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, headers.Token).GetAwaiter().GetResult();
+        resp.EnsureSuccessStatusCode();
+        long total = resp.Content.Headers.ContentLength ?? 0;
+        using var src = resp.Content.ReadAsStream();
+        using var dst = File.Create(path);
+        var buf = new byte[81920];
+        long got = 0;
+        var sw = Stopwatch.StartNew();
+        long nextSay = 20000;
+        while (true)
+        {
+            int n;
+            using (var stall = new CancellationTokenSource(TimeSpan.FromMinutes(1)))
+            {
+                try { n = src.ReadAsync(buf, 0, buf.Length, stall.Token).GetAwaiter().GetResult(); }
+                catch (OperationCanceledException) { throw new TimeoutException("Nothing arrived for a minute after " + got + " bytes"); }
+            }
+            if (n == 0) break;
+            dst.Write(buf, 0, n);
+            got += n;
+            if (sw.ElapsedMilliseconds < nextSay) continue;
+            nextSay = sw.ElapsedMilliseconds + 20000;
+            if (total > 0)
+            {
+                int percent = (int)(got * 100 / total);
+                double rate = got / Math.Max(1.0, sw.Elapsed.TotalSeconds);
+                int minutes = (int)Math.Ceiling((total - got) / Math.Max(1.0, rate) / 60);
+                Log("Download: " + got + " of " + total + " bytes, " + (int)(rate / 1024) + " KB/s");
+                Say(minutes <= 1 ? T($"Downloading, {percent} percent, under a minute left.", $"Descargando, {percent} por ciento, falta menos de un minuto.")
+                                 : T($"Downloading, {percent} percent, about {minutes} minutes left.", $"Descargando, {percent} por ciento, faltan unos {minutes} minutos."));
+            }
+            else
+            {
+                int mb = (int)(got / (1024 * 1024));
+                Log("Download: " + got + " bytes");
+                Say(T($"Downloading, {mb} megabytes so far.", $"Descargando, {mb} megabytes hasta ahora."));
+            }
+        }
+        if (total > 0 && got != total) throw new IOException("The download stopped at " + got + " of " + total + " bytes");
+        Log("Downloaded " + got + " bytes in " + (int)sw.Elapsed.TotalSeconds + " s");
     }
 
     // The previous launcher, left after an update; it can go once it has closed.
@@ -411,11 +458,7 @@ internal static class Program
         string temp = Path.Combine(AppDir, "exileapi-extract");
         try
         {
-            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
-            {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE1Access-launcher");
-                File.WriteAllBytes(zip, http.GetByteArrayAsync(ExileApiZipUrl).GetAwaiter().GetResult());
-            }
+            Download(ExileApiZipUrl, zip);
             if (Directory.Exists(temp)) Directory.Delete(temp, true);
             ZipFile.ExtractToDirectory(zip, temp);
             string top = Directory.GetDirectories(temp).FirstOrDefault(d => File.Exists(Path.Combine(d, "Loader.exe")))
@@ -479,12 +522,7 @@ internal static class Program
         Say(T("Downloading Exile API. Please wait.", "Descargando Exile API. Espera, por favor."));
         string zip = Path.Combine(AppDir, "exileapi-download.zip");
         string temp = Path.Combine(AppDir, "exileapi-extract");
-        using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
-        {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoE1Access-launcher");
-            byte[] data = http.GetByteArrayAsync(ExileApiZipUrl).GetAwaiter().GetResult();
-            File.WriteAllBytes(zip, data);
-        }
+        Download(ExileApiZipUrl, zip);
         Log("Downloaded ExileApi: " + new FileInfo(zip).Length + " bytes");
 
         if (Directory.Exists(temp)) Directory.Delete(temp, true);
